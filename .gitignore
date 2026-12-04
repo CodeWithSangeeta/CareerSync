@@ -1,0 +1,40 @@
+# Gradle, Android, IDE and OS outputs
+.gradle/
+.kotlin/
+build/
+out/
+.idea/
+*.iml
+.cxx/
+.externalNativeBuild/
+captures/
+local.properties
+.android-sdk/
+.DS_Store
+Thumbs.db
+
+# Local configuration and credentials
+.env
+.env.*
+!.env.example
+application-local.*
+application-secrets.*
+google-services.json
+service-account*.json
+credentials*.json
+*.jks
+*.keystore
+*.p12
+*.pfx
+*.pem
+*.key
+
+# Private documents and app data
+private/
+resumes/
+uploads/
+*.sqlite
+*.sqlite3
+*.db
+*.db-shm
+*.db-wal
