@@ -5,7 +5,7 @@ CareerSync helps students and professionals keep track of the resume version sen
 ## Stack
 
 - Android uses Kotlin and Jetpack Compose. MVVM, Hilt, Room, Coroutines, and Flow are planned for feature development.
-- The API uses Kotlin, Spring Boot, and Gradle Kotlin DSL. Local PostgreSQL will run through Docker Compose. Database integration starts on Day 2.
+- The API uses Kotlin, Spring Boot, Spring Data JPA, Flyway, and Gradle Kotlin DSL. Docker Compose runs PostgreSQL locally.
 - Firebase Authentication and S3-compatible document storage are planned. The recruiter interface will be a lightweight responsive website.
 
 ## Run locally
@@ -20,11 +20,21 @@ Set-Location android
 adb shell am start -n com.careersync.app/.MainActivity
 ```
 
-From the repository root in a separate terminal, start the API with:
+### Backend and PostgreSQL
+
+Use Docker with Compose and JDK 17. From the repository root, copy `.env.example` to `.env` on first setup. Fill in both password fields with distinct random values, such as separate 32-character hexadecimal strings. Keep the file local. The application role and administrator use separate credentials.
 
 ```powershell
+docker compose up -d --wait postgres
+docker compose ps postgres
+```
+
+PostgreSQL listens on `127.0.0.1:55432` by default. To change the port, set `CAREERSYNC_DB_PORT` in `.env` and export the same value to the backend process. Compose reads `.env` automatically. Spring Boot reads the process environment. Set the application password in that environment before starting the API. This PowerShell example assumes the hexadecimal values described above.
+
+```powershell
+$env:CAREERSYNC_DB_PASSWORD = (Select-String -Path .env -Pattern '^CAREERSYNC_DB_PASSWORD=').Line.Split('=', 2)[1]
+$env:CAREERSYNC_DB_PORT = (Select-String -Path .env -Pattern '^CAREERSYNC_DB_PORT=').Line.Split('=', 2)[1]
 Set-Location backend
-.\gradlew.bat build
 .\gradlew.bat bootRun
 ```
 
@@ -34,4 +44,8 @@ Check the running API from another terminal:
 Invoke-RestMethod http://127.0.0.1:8080/api/health
 ```
 
-See [requirements](docs/product-requirements.md), [architecture](docs/architecture.md), [roadmap](docs/roadmap.md), and [Day 1 evidence](evidence/day-01/README.md).
+Run `.\gradlew.bat build` from `backend/` to compile and test. Docker must be running. Testcontainers starts a separate PostgreSQL instance with generated credentials and an ephemeral loopback port. The development database may be stopped during tests.
+
+Run `docker compose down` from the repository root to remove the development container and keep the named PostgreSQL volume. Initialization runs only for an empty volume. If you change a password in `.env` after initialization, rotate the matching PostgreSQL role password too.
+
+See [requirements](docs/product-requirements.md), [architecture](docs/architecture.md), [roadmap](docs/roadmap.md), [Day 1 evidence](evidence/day-01/README.md), and [Day 2 evidence](evidence/day-02/README.md).

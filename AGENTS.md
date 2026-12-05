@@ -15,7 +15,8 @@
 - Run the affected component's build and tests. Verify endpoint behavior over HTTP when relevant. Add targeted regression tests for new behavior and privacy boundaries.
 - Use checked-in wrappers and keep machine-local settings, credentials, and personal documents out of Git.
 
-## Day 1 scope
+## Project scope
 
-- Deliver the two starter apps, health endpoint, documentation, and evidence. Defer authentication, database integration, resume management, and publishing.
+- Use Flyway for backend schema changes and Hibernate for validation. Run database integration tests on disposable PostgreSQL instances with isolated credentials.
+- Follow the approved scope for each day. Day 2 covers PostgreSQL and a minimal internal identity key. Firebase identity mapping is planned for Day 3.
 - Record actual commands, outcomes, and blockers. Create commits or push only with explicit user approval.
