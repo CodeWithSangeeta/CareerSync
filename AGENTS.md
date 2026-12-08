@@ -18,5 +18,5 @@
 ## Project scope
 
 - Use Flyway for backend schema changes and Hibernate for validation. Run database integration tests on disposable PostgreSQL instances with isolated credentials.
-- Follow the approved scope for each day. Day 2 covers PostgreSQL and a minimal internal identity key. Firebase identity mapping is planned for Day 3.
+- Follow the approved scope for each day. CareerSync V1 uses Google Sign-In only. Store the verified Firebase UID and its internal account UUID on the backend. Keep tokens and credentials out of logs and CareerSync-managed persistence.
 - Record actual commands, outcomes, and blockers. Create commits or push only with explicit user approval.

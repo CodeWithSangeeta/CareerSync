@@ -1,15 +1,20 @@
 plugins {
-    id("com.android.application") version "8.7.3"
-    kotlin("android") version "2.0.21"
-    id("org.jetbrains.kotlin.plugin.compose") version "2.0.21"
+    id("com.android.application") version "8.13.2"
+    kotlin("android") version "2.3.21"
+    id("org.jetbrains.kotlin.plugin.compose") version "2.3.21"
+    id("com.google.gms.google-services") version "4.6.0" apply false
+}
+
+if (file("google-services.json").isFile) {
+    apply(plugin = "com.google.gms.google-services")
 }
 
 android {
-    namespace = "com.careersync.app"
+    namespace = "com.sangeeta.careersync.app"
     compileSdk = 35
 
     defaultConfig {
-        applicationId = "com.careersync.app"
+        applicationId = "com.sangeeta.careersync.app"
         minSdk = 23
         targetSdk = 35
         versionCode = 1
@@ -18,6 +23,18 @@ android {
 
     buildFeatures {
         compose = true
+        buildConfig = true
+    }
+
+    buildTypes {
+        debug {
+            buildConfigField("String", "BACKEND_URL", "\"http://localhost:8080/api/me\"")
+        }
+        release {
+            val url = providers.gradleProperty("careersyncBackendUrl").orElse("").get()
+            require(url.none { it == '"' || it == '\\' || it.code < 32 }) { "Invalid careersyncBackendUrl" }
+            buildConfigField("String", "BACKEND_URL", "\"$url\"")
+        }
     }
 
     compileOptions {
@@ -33,13 +50,21 @@ kotlin {
 dependencies {
     implementation("androidx.activity:activity-compose:1.9.3")
     implementation("androidx.compose.material3:material3:1.3.1")
+    implementation(platform("com.google.firebase:firebase-bom:34.19.0"))
+    implementation("com.google.firebase:firebase-auth")
+    implementation("androidx.credentials:credentials:1.3.0")
+    implementation("androidx.credentials:credentials-play-services-auth:1.3.0")
+    implementation("com.google.android.libraries.identity.googleid:googleid:1.1.1")
+    implementation("androidx.lifecycle:lifecycle-viewmodel-ktx:2.8.7")
+    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-play-services:1.9.0")
     testImplementation("junit:junit:4.13.2")
 }
 
 androidComponents {
-    onVariants(selector().withBuildType("debug")) { variant ->
+    onVariants { variant ->
+        val testTask = "test${variant.name.replaceFirstChar { it.uppercaseChar() }}UnitTest"
         val manifest = variant.artifacts.get(com.android.build.api.artifact.SingleArtifact.MERGED_MANIFEST)
-        tasks.withType<Test>().matching { it.name == "testDebugUnitTest" }.configureEach {
+        tasks.withType<Test>().matching { it.name == testTask }.configureEach {
             inputs.file(manifest)
             doFirst {
                 systemProperty("careersync.mergedManifest", manifest.get().asFile.absolutePath)

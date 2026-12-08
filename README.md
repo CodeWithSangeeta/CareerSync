@@ -6,11 +6,11 @@ CareerSync helps students and professionals keep track of the resume version sen
 
 - Android uses Kotlin and Jetpack Compose. MVVM, Hilt, Room, Coroutines, and Flow are planned for feature development.
 - The API uses Kotlin, Spring Boot, Spring Data JPA, Flyway, and Gradle Kotlin DSL. Docker Compose runs PostgreSQL locally.
-- Firebase Authentication and S3-compatible document storage are planned. The recruiter interface will be a lightweight responsive website.
+- Android uses Firebase Authentication for Google Sign-In. S3-compatible document storage and the recruiter website are planned.
 
 ## Run locally
 
-Use JDK 17 for both builds. Android requires SDK Platform 35 and Build Tools 34.0.0 for the host operating system. Set `ANDROID_HOME` to your SDK directory or configure `sdk.dir` in the ignored `android/local.properties` file. On the Day 1 Windows machine, that file contains `sdk.dir=E:/AndroidSdk/Sdk`.
+Use JDK 17 for both builds. Android requires SDK Platform 35 and Build Tools 35.0.0 for the host operating system. Set `ANDROID_HOME` to your SDK directory or configure `sdk.dir` in the ignored `android/local.properties` file. On the Windows development machine, that file contains `sdk.dir=E:/AndroidSdk/Sdk`.
 
 With `adb` on your PATH and a connected device or running emulator, run these commands from the repository root in PowerShell.
 
@@ -46,6 +46,8 @@ Invoke-RestMethod http://127.0.0.1:8080/api/health
 
 Run `.\gradlew.bat build` from `backend/` to compile and test. Docker must be running. Testcontainers starts a separate PostgreSQL instance with generated credentials and an ephemeral loopback port. The development database may be stopped during tests.
 
+See the [Firebase setup and device verification guide](docs/firebase-authentication.md) to enable the protected account endpoints and Google Sign-In.
+
 Run `docker compose down` from the repository root to remove the development container and keep the named PostgreSQL volume. Initialization runs only for an empty volume. If you change a password in `.env` after initialization, rotate the matching PostgreSQL role password too.
 
-See [requirements](docs/product-requirements.md), [architecture](docs/architecture.md), [roadmap](docs/roadmap.md), [Day 1 evidence](evidence/day-01/README.md), and [Day 2 evidence](evidence/day-02/README.md).
+See [requirements](docs/product-requirements.md), [architecture](docs/architecture.md), [roadmap](docs/roadmap.md), and the verification evidence for [Day 1](evidence/day-01/README.md), [Day 2](evidence/day-02/README.md), and [Day 3](evidence/day-03/README.md).

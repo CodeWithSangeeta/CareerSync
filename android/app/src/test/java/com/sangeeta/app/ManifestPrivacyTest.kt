@@ -1,9 +1,9 @@
-package com.careersync.app
+package com.sangeeta.app
 
 import java.io.File
 import javax.xml.parsers.DocumentBuilderFactory
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.w3c.dom.Element
 
@@ -23,13 +23,14 @@ class ManifestPrivacyTest {
     }
 
     @Test
-    fun starterHasNoInternetPermission() {
-        for (tag in listOf("uses-permission", "uses-permission-sdk-23")) {
-            val permissions = manifest.getElementsByTagName(tag)
-            assertFalse((0 until permissions.length).any { index ->
-                val permission = permissions.item(index) as Element
-                permission.getAttributeNS(androidNamespace, "name") == "android.permission.INTERNET"
-            })
-        }
+    fun declaresInternetPermissionAndDeniesLegacyCleartext() {
+        val permissions = manifest.getElementsByTagName("uses-permission")
+        assertTrue((0 until permissions.length).any { index ->
+            val permission = permissions.item(index) as Element
+            permission.getAttributeNS(androidNamespace, "name") == "android.permission.INTERNET"
+        })
+        val application = manifest.getElementsByTagName("application").item(0) as Element
+        assertEquals("false", application.getAttributeNS(androidNamespace, "usesCleartextTraffic"))
+        assertEquals("@xml/network_security_config", application.getAttributeNS(androidNamespace, "networkSecurityConfig"))
     }
 }

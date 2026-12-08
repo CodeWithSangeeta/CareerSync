@@ -10,6 +10,7 @@ out/
 captures/
 local.properties
 .android-sdk/
+*.hprof
 .DS_Store
 Thumbs.db
 
