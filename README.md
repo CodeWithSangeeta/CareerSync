@@ -17,7 +17,7 @@ With `adb` on your PATH and a connected device or running emulator, run these co
 ```powershell
 Set-Location android
 .\gradlew.bat :app:assembleDebug :app:testDebugUnitTest :app:installDebug
-adb shell am start -n com.careersync.app/.MainActivity
+adb shell am start -n com.sangeeta.careersync.app/.MainActivity
 ```
 
 ### Backend and PostgreSQL

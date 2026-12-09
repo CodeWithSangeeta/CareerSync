@@ -1,8 +1,8 @@
-package com.sangeeta.app
+package com.sangeeta.careersync.app
 
-import com.sangeeta.app.auth.ApiResult
-import com.sangeeta.app.auth.permitsBackendUrl
-import com.sangeeta.app.auth.verifyAccount
+import com.sangeeta.careersync.app.auth.ApiResult
+import com.sangeeta.careersync.app.auth.permitsBackendUrl
+import com.sangeeta.careersync.app.auth.verifyAccount
 import java.io.IOException
 import java.net.URI
 import java.util.UUID

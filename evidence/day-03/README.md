@@ -40,6 +40,12 @@ Flyway V2 adds a nullable unique UID. Legacy rows keep their UUID and remain unm
 
 ## Real Firebase and physical device verification
 
-Real Google Sign-In, Firebase ID-token verification, Credential Manager sign-out and account UUID stability across physical-device sessions are pending. The preflight found no Android Firebase client file, configured backend Firebase project ID, or credential-path environment variable, and ADB reported no attached device or emulator. Follow the [Firebase setup and device verification guide](../../docs/firebase-authentication.md). The automated verifier double tested API behavior without contacting Firebase.
+The initial implementation run used a verifier double and did not contact Firebase. In a later manual check, the project owner reported that the renamed Android app (`com.sangeeta.careersync.app`) ran successfully and that Google Sign-In and Firebase Authentication were confirmed in the Firebase Console Users tab.
+
+Full device-to-backend verification remains deferred. The project owner reported that Spring Boot startup currently fails with PostgreSQL password authentication error SQLSTATE `28P01`. Before implementing cloud publishing, restore backend connectivity and verify a real authenticated `/api/me` request and stable account UUID across physical-device sessions. The [Firebase setup and device verification guide](../../docs/firebase-authentication.md) describes the device check.
+
+## Checkpoint verification
+
+On 2026-12-09, the Android tests and current setup guides were aligned with `com.sangeeta.careersync.app`. From `android/`, `.\gradlew.bat --offline :app:assembleDebug :app:testDebugUnitTest :app:testReleaseUnitTest` succeeded in 6m 21s. The debug APK metadata reported the renamed application ID, and each variant passed five tests with zero failures, errors or skips. Git confirmed that the local Firebase configuration, `.env`, `android/local.properties`, and representative server credential paths are excluded.
 
 The assistant operated as Codex. An exact model identifier and reasoning-effort setting were unavailable.

@@ -1,4 +1,4 @@
-package com.sangeeta.app
+package com.sangeeta.careersync.app
 
 import java.io.File
 import javax.xml.parsers.DocumentBuilderFactory

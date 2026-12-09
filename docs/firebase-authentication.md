@@ -2,7 +2,7 @@
 
 ## Firebase project setup
 
-1. Create or select a CareerSync development project in the Firebase console. Register Android package `com.careersync.app`.
+1. Create or select a CareerSync development project in the Firebase console. Register Android package `com.sangeeta.careersync.app`.
 2. From `android/`, run `.\gradlew.bat :app:signingReport`. In the Firebase Android app settings, register the SHA-1 and SHA-256 values shown for the debug variant. Use the certificate for the actual signed variant when configuring other builds.
 3. Enable Google under Authentication → Sign-in method and select a support email. Check that the Android OAuth client matches the package and certificate. The refreshed Android configuration must provide the Web application OAuth client ID, which Google Services exposes as `default_web_client_id`. Add the device account as a test user if the OAuth consent configuration requires it.
 4. Place the refreshed client file at `android/app/google-services.json`. It contains public client identifiers and is ignored by Git. Without it, the app still builds and displays the setup state.
@@ -18,7 +18,7 @@ $adb = 'E:\AndroidSdk\Sdk\platform-tools\adb.exe'
 & $adb reverse tcp:8080 tcp:8080
 Set-Location android
 .\gradlew.bat :app:installDebug
-& $adb shell am start -n com.careersync.app/.MainActivity
+& $adb shell am start -n com.sangeeta.careersync.app/.MainActivity
 ```
 
 Sign in with Google, confirm the account screen appears, sign out, and sign in again with the same Google account. Confirm the displayed UUID is stable. Remove forwarding with `& $adb reverse --remove tcp:8080` when done.
