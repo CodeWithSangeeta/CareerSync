@@ -4,7 +4,7 @@ CareerSync helps students and professionals keep track of the resume version sen
 
 ## Stack
 
-- Android uses Kotlin and Jetpack Compose. MVVM, Hilt, Room, Coroutines, and Flow are planned for feature development.
+- Android uses Kotlin, Jetpack Compose, Navigation Compose, ViewModels, Coroutines, Flow, and Preferences DataStore. Hilt and Room are planned for later features.
 - The API uses Kotlin, Spring Boot, Spring Data JPA, Flyway, and Gradle Kotlin DSL. Docker Compose runs PostgreSQL locally.
 - Android uses Firebase Authentication for Google Sign-In. S3-compatible document storage and the recruiter website are planned.
 
@@ -19,6 +19,8 @@ Set-Location android
 .\gradlew.bat :app:assembleDebug :app:testDebugUnitTest :app:installDebug
 adb shell am start -n com.sangeeta.careersync.app/.MainActivity
 ```
+
+The Android workspace opens after Google Sign-In even when the backend is offline. See the [Android workspace guide](docs/android-workspace.md) for the navigation flow and device checks.
 
 ### Backend and PostgreSQL
 
@@ -50,4 +52,4 @@ See the [Firebase setup and device verification guide](docs/firebase-authenticat
 
 Run `docker compose down` from the repository root to remove the development container and keep the named PostgreSQL volume. Initialization runs only for an empty volume. If you change a password in `.env` after initialization, rotate the matching PostgreSQL role password too.
 
-See [requirements](docs/product-requirements.md), [architecture](docs/architecture.md), [roadmap](docs/roadmap.md), and the verification evidence for [Day 1](evidence/day-01/README.md), [Day 2](evidence/day-02/README.md), and [Day 3](evidence/day-03/README.md).
+See [requirements](docs/product-requirements.md), [architecture](docs/architecture.md), [roadmap](docs/roadmap.md), and the verification evidence for [Day 1](evidence/day-01/README.md), [Day 2](evidence/day-02/README.md), [Day 3](evidence/day-03/README.md), and [Day 4](evidence/day-04/README.md).

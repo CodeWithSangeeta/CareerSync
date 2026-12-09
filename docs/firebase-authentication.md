@@ -21,7 +21,7 @@ Set-Location android
 & $adb shell am start -n com.sangeeta.careersync.app/.MainActivity
 ```
 
-Sign in with Google, confirm the account screen appears, sign out, and sign in again with the same Google account. Confirm the displayed UUID is stable. Remove forwarding with `& $adb reverse --remove tcp:8080` when done.
+Sign in with Google and open the Profile tab. Confirm the status reports that the CareerSync account is verified. To complete the deferred Day 3 check, confirm the same UUID is returned by the backend across separate sign-ins without recording credentials or identifiers in evidence. Remove forwarding with `& $adb reverse --remove tcp:8080` when done.
 
 The debug HTTP exception applies to `localhost` on API 24 and later. Use an HTTPS-configured release build for authentication on API 23. Release builds use the HTTPS endpoint supplied by `-PcareersyncBackendUrl=https://api.example.com/api/me`. The release manifest and network configuration deny cleartext, and the client rejects HTTP before opening a connection. Redirect following is disabled on authenticated requests.
 
@@ -37,4 +37,4 @@ The debug HTTP exception applies to `localhost` on API 24 and later. Use an HTTP
 
 Spring Security establishes a stateless authentication context from a Firebase ID token in the Authorization Bearer header. The Firebase Admin SDK verifies the token for the configured project, checks revocation and disabled-account status, and the adapter accepts only Google sign-ins. Revocation checking adds a remote lookup on authenticated requests. The account endpoints use only the resulting UID, and responses carry `Cache-Control: no-store`. CSRF protection is disabled for this bearer-header API because it uses no browser session or authentication cookie. There is no cross-origin browser access configured.
 
-After an HTTP 401, Android refreshes the Firebase ID token and retries once. A second HTTP 401 or a Firebase invalid-user error ends the session. Network errors and HTTP 503 leave the Firebase session intact. Explicit sign-out clears the Firebase session and Credential Manager state.
+After an HTTP 401, Android refreshes the Firebase ID token and retries once. A second HTTP 401 marks backend verification as rejected. Firebase invalid-user errors end the local session. Missing backend configuration, network errors, and HTTP 503 preserve local access. Explicit sign-out clears the Firebase session and Credential Manager state.

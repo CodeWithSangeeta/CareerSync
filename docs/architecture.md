@@ -2,7 +2,7 @@
 
 ## Android
 
-Kotlin and Compose provide the native UI. The authentication ViewModel exposes UI state through Flow and uses coroutines for asynchronous work. Room and Hilt are planned for later features. Private documents belong in app-private storage. Android backup remains disabled. Internet permission supports Google Sign-In and authenticated account requests.
+Kotlin and Compose provide the native UI. An activity-scoped session ViewModel observes the Firebase session and tracks backend verification independently. A workspace ViewModel observes Preferences DataStore for onboarding and the current account's local profile. Screen composables collect state with lifecycle awareness. Navigation Compose drops the previous account's destinations when the Firebase UID changes. The activity uses ViewModel factories for dependency injection. Private documents belong in app-private storage. Android backup remains disabled. Internet permission supports Google Sign-In and authenticated account requests.
 
 ## Publication services
 
