@@ -23,26 +23,26 @@ import com.sangeeta.careersync.app.ui.components.StatusMessage
 import com.sangeeta.careersync.app.ui.theme.Space
 
 @Composable
-internal fun HomeScreen(profile: LocalProfile, openResumes: () -> Unit) {
+internal fun HomeScreen(profile: LocalProfile, resumeCount: Int?, openResumes: () -> Unit) {
     ScreenColumn {
         Text("CareerSync", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
         ScreenTitle(profile.name.takeIf { it.isNotBlank() }?.let { "Welcome, $it" } ?: "Welcome to CareerSync",
             profile.targetRole.takeIf { it.isNotBlank() }?.let { "Target role: $it" })
         FeaturePanel(Glyph.Resume) {
             Text("Your resume workspace", style = MaterialTheme.typography.titleLarge)
-            StatusMessage("This is where your resume versions will live. PDF import is planned for a later update.")
+            StatusMessage("Import and organize PDFs that stay on this device.")
             PrimaryAction("View resumes", action = openResumes)
         }
         BoxWithConstraints(Modifier.fillMaxWidth()) {
             if (maxWidth >= 328.dp && LocalDensity.current.fontScale <= 1.3f) {
                 Row(horizontalArrangement = Arrangement.spacedBy(Space.small)) {
-                    CountPanel("Resumes", Modifier.weight(1f))
-                    CountPanel("Applications", Modifier.weight(1f))
+                    CountPanel("Resumes", resumeCount, Modifier.weight(1f))
+                    CountPanel("Applications", 0, Modifier.weight(1f))
                 }
             } else {
                 Column(verticalArrangement = Arrangement.spacedBy(Space.small)) {
-                    CountPanel("Resumes")
-                    CountPanel("Applications")
+                    CountPanel("Resumes", resumeCount)
+                    CountPanel("Applications", 0)
                 }
             }
         }
@@ -58,22 +58,10 @@ internal fun HomeScreen(profile: LocalProfile, openResumes: () -> Unit) {
 }
 
 @Composable
-private fun CountPanel(label: String, modifier: Modifier = Modifier) {
+private fun CountPanel(label: String, count: Int?, modifier: Modifier = Modifier) {
     Panel(modifier) {
-        Text("0", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.headlineMedium)
+        Text(count?.toString() ?: "—", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.headlineMedium)
         Text(label, style = MaterialTheme.typography.titleMedium)
-    }
-}
-
-@Composable
-internal fun ResumesScreen() {
-    ScreenColumn {
-        ScreenTitle("Resumes")
-        Panel {
-            IconTile(Glyph.Resume)
-            Text("No resumes yet", style = MaterialTheme.typography.titleLarge)
-            StatusMessage("PDF import is planned for a later update. Imported resume versions will appear here.")
-        }
     }
 }
 

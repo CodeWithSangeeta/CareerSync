@@ -3,6 +3,9 @@ plugins {
     kotlin("android") version "2.3.21"
     id("org.jetbrains.kotlin.plugin.compose") version "2.3.21"
     id("com.google.gms.google-services") version "4.6.0" apply false
+    id("com.google.devtools.ksp") version "2.3.9"
+    id("com.google.dagger.hilt.android") version "2.58"
+    id("androidx.room") version "2.8.5"
 }
 
 if (file("google-services.json").isFile) {
@@ -48,7 +51,16 @@ kotlin {
     jvmToolchain(17)
 }
 
+room {
+    schemaDirectory("$projectDir/schemas")
+}
+
 dependencies {
+    implementation("com.google.dagger:hilt-android:2.58")
+    ksp("com.google.dagger:hilt-compiler:2.58")
+    implementation("androidx.room:room-runtime:2.8.5")
+    implementation("androidx.room:room-ktx:2.8.5")
+    ksp("androidx.room:room-compiler:2.8.5")
     implementation("androidx.activity:activity-compose:1.9.3")
     implementation("androidx.compose.material3:material3:1.3.1")
     implementation(platform("com.google.firebase:firebase-bom:34.19.0"))

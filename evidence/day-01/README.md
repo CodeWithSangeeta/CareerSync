@@ -50,4 +50,12 @@ With network access approved, `.\gradlew.bat :app:assembleDebug :app:testDebugUn
 - From `backend/`, `java -jar build/libs/careersync-backend.jar --server.port=0` started the packaged Spring Boot application on loopback port 60051. `Invoke-WebRequest -UseBasicParsing http://127.0.0.1:60051/api/health` returned HTTP 200 with the exact body `{"status":"UP"}`. The process was stopped after the check.
 - No blockers remain for the Day 1 acceptance criteria. Android device installation and launch were outside the verification scope.
 
-The exact model identifier and reasoning-effort setting were not exposed to this session. The assistant operated as Codex.
+## Checkpoint and audit notes
+
+- [Planning and implementation prompt excerpts](../prompts.md). The project owner approved the plan and changed the endpoint to `/api/health`, the web directory to `web/`, and the evidence location to `evidence/day-01/`. The owner later identified the correct Windows Android SDK.
+- In the Day 2 brief, the project owner reported that Day 1 installation and visual verification were complete. The device, OS version, steps, and screenshot are unavailable in the audited material. This later report is separate from the earlier automated run above.
+- Git checkpoint on 2026-12-04 is [`a9a6146690dcb7ff414ed204baae3e84eee08e65`](https://github.com/CodeWithSangeeta/CareerSync/commit/a9a6146690dcb7ff414ed204baae3e84eee08e65).
+- Separate Gradle wrappers were chosen over a shared root build for toolchain independence. A small health controller provided the one required endpoint. Actuator was considered for future operational checks.
+- The historical build and health outputs are summarized above. A preserved Day 1 APK, raw test report, or screenshot was unavailable in the audited evidence.
+
+The assistant operated as Codex. The exact model identifier, reasoning effort, and reasons for those selections are unavailable.

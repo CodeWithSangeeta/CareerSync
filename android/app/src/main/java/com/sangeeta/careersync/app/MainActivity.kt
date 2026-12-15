@@ -1,6 +1,5 @@
 package com.sangeeta.careersync.app
 
-import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
@@ -12,24 +11,18 @@ import androidx.credentials.ClearCredentialStateRequest
 import androidx.credentials.CredentialManager
 import androidx.credentials.CustomCredential
 import androidx.credentials.GetCredentialRequest
-import androidx.lifecycle.viewmodel.initializer
-import androidx.lifecycle.viewmodel.viewModelFactory
+import dagger.hilt.android.AndroidEntryPoint
+import dagger.hilt.android.lifecycle.withCreationCallback
 import com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
-import com.google.firebase.FirebaseApp
-import com.google.firebase.auth.FirebaseAuth
-import com.sangeeta.careersync.app.auth.AccountApi
-import com.sangeeta.careersync.app.auth.FirebaseSessionGateway
 import com.sangeeta.careersync.app.auth.SessionViewModel
-import com.sangeeta.careersync.app.auth.permitsBackendUrl
-import com.sangeeta.careersync.app.data.local.PreferencesWorkspaceStore
-import com.sangeeta.careersync.app.data.local.workspacePreferences
+import com.sangeeta.careersync.app.feature.resume.ResumeViewModel
 import com.sangeeta.careersync.app.navigation.CareerNavigation
 import com.sangeeta.careersync.app.navigation.Stage
 import com.sangeeta.careersync.app.navigation.WorkspaceViewModel
 import com.sangeeta.careersync.app.ui.theme.CareerTheme
-import java.net.URI
 
+@AndroidEntryPoint
 class MainActivity : ComponentActivity() {
     private val credentials by lazy { CredentialManager.create(this) }
     private val webClientId by lazy {
@@ -37,27 +30,14 @@ class MainActivity : ComponentActivity() {
             .takeIf { it != 0 }?.let(::getString)?.takeIf(String::isNotBlank)
     }
 
-    private val session by viewModels<SessionViewModel> {
-        viewModelFactory {
-            initializer {
-                val firebase = webClientId?.let { FirebaseApp.initializeApp(applicationContext) }
-                    ?.let(FirebaseAuth::getInstance)?.let(::FirebaseSessionGateway)
-                val api = runCatching { URI(BuildConfig.BACKEND_URL) }.getOrNull()
-                    ?.takeIf { permitsBackendUrl(it, BuildConfig.DEBUG, Build.VERSION.SDK_INT) }
-                    ?.let(::AccountApi)
-                SessionViewModel(firebase, api?.let { it::currentAccount })
-            }
-        }
-    }
+    private val session by viewModels<SessionViewModel>()
+    private val resumes by viewModels<ResumeViewModel>()
 
-    private val workspace by viewModels<WorkspaceViewModel> {
-        viewModelFactory {
-            initializer {
-                val store = PreferencesWorkspaceStore(applicationContext.workspacePreferences)
-                WorkspaceViewModel(store, session.state)
-            }
+    private val workspace by viewModels<WorkspaceViewModel>(extrasProducer = {
+        defaultViewModelCreationExtras.withCreationCallback<WorkspaceViewModel.Factory> {
+            it.create(session.state)
         }
-    }
+    })
 
     override fun onCreate(savedInstanceState: Bundle?) {
         val splash = installSplashScreen()
@@ -67,12 +47,15 @@ class MainActivity : ComponentActivity() {
             navigationBarStyle = SystemBarStyle.dark(android.graphics.Color.rgb(16, 24, 39)),
         )
         val startup = workspace.startup
+        resumes.observeSession(session.state)
         splash.setKeepOnScreenCondition { startup.value.stage == Stage.Loading }
         setContent {
             CareerTheme {
-                CareerNavigation(session, workspace, ::googleToken) {
-                    credentials.clearCredentialState(ClearCredentialStateRequest())
-                }
+                CareerNavigation(
+                    session, workspace, ::googleToken,
+                    clearGoogleState = { credentials.clearCredentialState(ClearCredentialStateRequest()) },
+                    resumes = resumes,
+                )
             }
         }
     }

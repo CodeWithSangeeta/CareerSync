@@ -20,3 +20,10 @@
 - Use Flyway for backend schema changes and Hibernate for validation. Run database integration tests on disposable PostgreSQL instances with isolated credentials.
 - Follow the approved scope for each day. CareerSync V1 uses Google Sign-In only. Store the verified Firebase UID and its internal account UUID on the backend. Keep tokens and credentials out of logs and CareerSync-managed persistence.
 - Record actual commands, outcomes, and blockers. Create commits or push only with explicit user approval.
+
+## Build with Codex evidence
+
+- Maintaining evidence is part of every development day. Create or update the day's evidence during planning, implementation, and verification, and update the [evidence index](evidence/README.md) before closing the day.
+- Record the actual planning and implementation prompts or attributable excerpts, decisions and alternatives, implementation and debugging, commands and observed results, human contributions, commit and push status, artifacts, and remaining gaps.
+- Record the Codex model, reasoning effort, and reason for each selection when supported by the session record or confirmed by the project owner. Mark unavailable information explicitly. Distinguish automated checks, human-reported results, and pending checks.
+- Store only redacted evidence and use synthetic data in published artifacts. Keep credentials, tokens, account identifiers, private documents, and unredacted logs out of evidence.

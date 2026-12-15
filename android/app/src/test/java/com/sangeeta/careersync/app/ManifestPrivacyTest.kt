@@ -3,6 +3,7 @@ package com.sangeeta.careersync.app
 import java.io.File
 import javax.xml.parsers.DocumentBuilderFactory
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.w3c.dom.Element
@@ -32,5 +33,22 @@ class ManifestPrivacyTest {
         val application = manifest.getElementsByTagName("application").item(0) as Element
         assertEquals("false", application.getAttributeNS(androidNamespace, "usesCleartextTraffic"))
         assertEquals("@xml/network_security_config", application.getAttributeNS(androidNamespace, "networkSecurityConfig"))
+    }
+
+    @Test
+    fun pdfParserIsIsolatedAndPickerRequiresNoBroadStoragePermissions() {
+        val services = manifest.getElementsByTagName("service")
+        val parser = (0 until services.length).map { services.item(it) as Element }
+            .single { it.getAttributeNS(androidNamespace, "name").endsWith(".PdfValidationService") }
+        assertEquals("true", parser.getAttributeNS(androidNamespace, "isolatedProcess"))
+        assertEquals("false", parser.getAttributeNS(androidNamespace, "exported"))
+        val broad = setOf("READ_EXTERNAL_STORAGE", "WRITE_EXTERNAL_STORAGE", "MANAGE_EXTERNAL_STORAGE")
+        for (tag in listOf("uses-permission", "uses-permission-sdk-23")) {
+            val nodes = manifest.getElementsByTagName(tag)
+            assertFalse((0 until nodes.length).map { nodes.item(it) as Element }.any {
+                val permission = it.getAttributeNS(androidNamespace, "name").substringAfterLast('.')
+                permission in broad || permission.startsWith("READ_MEDIA_")
+            })
+        }
     }
 }

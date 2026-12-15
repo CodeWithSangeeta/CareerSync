@@ -1,6 +1,8 @@
 package com.sangeeta.careersync.app.navigation
 
 import androidx.compose.foundation.layout.padding
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
@@ -26,7 +28,9 @@ import com.sangeeta.careersync.app.feature.profile.ProfileScreen
 import com.sangeeta.careersync.app.feature.signin.SignInScreen
 import com.sangeeta.careersync.app.feature.workspace.ApplicationsScreen
 import com.sangeeta.careersync.app.feature.workspace.HomeScreen
-import com.sangeeta.careersync.app.feature.workspace.ResumesScreen
+import com.sangeeta.careersync.app.feature.resume.ResumeLibraryState
+import com.sangeeta.careersync.app.feature.resume.ResumeViewModel
+import com.sangeeta.careersync.app.feature.resume.ResumesScreen
 import com.sangeeta.careersync.app.ui.components.Glyph
 import com.sangeeta.careersync.app.ui.components.LineIcon
 import com.sangeeta.careersync.app.ui.components.LoadingState
@@ -49,11 +53,16 @@ internal fun CareerNavigation(
     workspace: WorkspaceViewModel,
     requestGoogleToken: suspend () -> String,
     clearGoogleState: suspend () -> Unit,
+    resumes: ResumeViewModel? = null,
 ) {
     val current by session.state.collectAsStateWithLifecycle()
     val startup by workspace.startup.collectAsStateWithLifecycle()
     val write by workspace.writeState.collectAsStateWithLifecycle()
     val uid = current.account?.uid
+    val resumeState = resumes?.state?.collectAsStateWithLifecycle()
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) {
+        resumes?.selectionResult(it)
+    }
     val stage = if (startup.uid == uid || startup.stage == Stage.StorageError) startup.stage else Stage.Loading
 
     // A change of Firebase account or onboarding phase disposes of the previous graph and its view state.
@@ -112,9 +121,30 @@ internal fun CareerNavigation(
                     Stage.Workspace -> {
                         if (uid != null) {
                             composable(WorkspaceTab.Home.route) {
-                                HomeScreen(startup.profile ?: LocalProfile()) { navigation.selectTab(WorkspaceTab.Resumes) }
+                                val count = resumeState?.value?.takeIf { it.owner == uid }?.count
+                                HomeScreen(startup.profile ?: LocalProfile(), count) {
+                                    navigation.selectTab(WorkspaceTab.Resumes)
+                                }
                             }
-                            composable(WorkspaceTab.Resumes.route) { ResumesScreen() }
+                            composable(WorkspaceTab.Resumes.route) {
+                                val library = resumeState?.value?.takeIf { it.owner == uid }
+                                    ?: ResumeLibraryState(count = if (resumes == null) 0 else null)
+                                ResumesScreen(
+                                    library,
+                                    openPicker = {
+                                        if (resumes?.beginPicker() == true) {
+                                            try {
+                                                picker.launch(arrayOf("application/pdf"))
+                                            } catch (_: android.content.ActivityNotFoundException) {
+                                                resumes.pickerUnavailable()
+                                            }
+                                        }
+                                    },
+                                    save = { name, role -> resumes?.save(name, role) },
+                                    cancel = { resumes?.cancel() },
+                                    retry = { resumes?.retryLibrary() },
+                                )
+                            }
                             composable(WorkspaceTab.Applications.route) { ApplicationsScreen() }
                             composable(WorkspaceTab.Profile.route) {
                                 ProfileScreen(startup.profile ?: LocalProfile(), current.backend,

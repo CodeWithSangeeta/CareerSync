@@ -48,4 +48,11 @@ Full device-to-backend verification remains deferred. The project owner reported
 
 On 2026-12-09, the Android tests and current setup guides were aligned with `com.sangeeta.careersync.app`. From `android/`, `.\gradlew.bat --offline :app:assembleDebug :app:testDebugUnitTest :app:testReleaseUnitTest` succeeded in 6m 21s. The debug APK metadata reported the renamed application ID, and each variant passed five tests with zero failures, errors or skips. Git confirmed that the local Firebase configuration, `.env`, `android/local.properties`, and representative server credential paths are excluded.
 
-The assistant operated as Codex. An exact model identifier and reasoning-effort setting were unavailable.
+## Checkpoints and audit notes
+
+- [Planning and implementation prompt excerpts](../prompts.md). The project owner approved Google-only authentication, handled Firebase Console setup, manually renamed the Android application ID, and reported the Firebase Console verification above.
+- Git records the implementation at [`9d9a7871dce4afbbd9177403e87b5d73aaa4c703`](https://github.com/CodeWithSangeeta/CareerSync/commit/9d9a7871dce4afbbd9177403e87b5d73aaa4c703) and the package/test documentation follow-up at [`58a04181128f5048d24aea6d521876516fd6a6f1`](https://github.com/CodeWithSangeeta/CareerSync/commit/58a04181128f5048d24aea6d521876516fd6a6f1). Both commits are dated 2026-12-09.
+- A read-only GET and a separate POST were chosen over provisioning through GET. The platform HTTP client kept dependencies small. ADB reverse enabled debug testing without exposing the backend on the LAN.
+- The audit found a local, untracked backend JUnit report with four passing integration tests. A redacted Firebase Console screenshot and a completed real device-to-backend trace were unavailable.
+
+The assistant operated as Codex. The exact model identifier, reasoning effort, and reasons for those selections are unavailable.

@@ -2,6 +2,10 @@ package com.sangeeta.careersync.app.navigation
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import dagger.assisted.Assisted
+import dagger.assisted.AssistedFactory
+import dagger.assisted.AssistedInject
+import dagger.hilt.android.lifecycle.HiltViewModel
 import com.sangeeta.careersync.app.auth.SessionState
 import com.sangeeta.careersync.app.data.local.LocalProfile
 import com.sangeeta.careersync.app.data.local.WorkspaceStore
@@ -38,10 +42,16 @@ internal fun chooseStage(onboarded: Boolean?, session: SessionState, profile: Lo
 }
 
 @OptIn(ExperimentalCoroutinesApi::class)
-internal class WorkspaceViewModel(
+@HiltViewModel(assistedFactory = WorkspaceViewModel.Factory::class)
+internal class WorkspaceViewModel @AssistedInject constructor(
     private val store: WorkspaceStore,
-    private val session: StateFlow<SessionState>,
+    @Assisted private val session: StateFlow<SessionState>,
 ) : ViewModel() {
+    @AssistedFactory
+    interface Factory {
+        fun create(session: StateFlow<SessionState>): WorkspaceViewModel
+    }
+
     private val reload = MutableStateFlow(0)
     val writeState = MutableStateFlow<WriteState>(WriteState.Idle)
 

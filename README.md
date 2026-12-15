@@ -4,7 +4,7 @@ CareerSync helps students and professionals keep track of the resume version sen
 
 ## Stack
 
-- Android uses Kotlin, Jetpack Compose, Navigation Compose, ViewModels, Coroutines, Flow, and Preferences DataStore. Hilt and Room are planned for later features.
+- Android uses Kotlin, Jetpack Compose, Navigation Compose, ViewModels, Coroutines, Flow, Preferences DataStore, Hilt, and Room.
 - The API uses Kotlin, Spring Boot, Spring Data JPA, Flyway, and Gradle Kotlin DSL. Docker Compose runs PostgreSQL locally.
 - Android uses Firebase Authentication for Google Sign-In. S3-compatible document storage and the recruiter website are planned.
 
@@ -21,6 +21,8 @@ adb shell am start -n com.sangeeta.careersync.app/.MainActivity
 ```
 
 The Android workspace opens after Google Sign-In even when the backend is offline. See the [Android workspace guide](docs/android-workspace.md) for the navigation flow and device checks.
+
+Import PDFs from the Resumes tab. The account-scoped library works without a backend, and imported files stay in app-private storage. [Local PDF import and device checklist](docs/resume-import.md)
 
 ### Backend and PostgreSQL
 

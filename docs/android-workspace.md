@@ -6,7 +6,7 @@ The system splash waits for the initial Firebase session and local startup prefe
 
 Preferences DataStore stores one installation-wide onboarding flag. Name, career stage, target role, and profile completion are keyed by a hash of the Firebase UID and stored only on the device. The active profile loads anew on account change. Firebase and Credential Manager retain responsibility for sign-in state. The app sends only the Firebase ID token to the configured account endpoint. Profile fields stay local.
 
-Profile shows the Firebase session and one of the backend states. Missing configuration, an outage, or a rejected refreshed token leaves the local workspace available. Retry triggers a new verification. Only a confirmed backend account can authorize future cloud features. The Home action opens the Resumes screen. The empty screens describe PDF import and application tracking as planned features.
+Profile shows the Firebase session and one of the backend states. Missing configuration, an outage, or a rejected refreshed token leaves the local workspace available. Retry triggers a new verification. Only a confirmed backend account can authorize future cloud features. The Home action opens the local resume library, where users can import a PDF. Application tracking remains planned. [Local PDF import](resume-import.md)
 
 ## Physical-device checklist
 

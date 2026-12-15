@@ -3,6 +3,8 @@ package com.sangeeta.careersync.app.auth
 import androidx.credentials.exceptions.GetCredentialCancellationException
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import dagger.hilt.android.lifecycle.HiltViewModel
+import javax.inject.Inject
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.FirebaseAuthInvalidUserException
 import com.google.firebase.auth.GoogleAuthProvider
@@ -74,10 +76,18 @@ internal data class SessionState(
     val backend: BackendStatus = BackendStatus.Idle,
 )
 
+internal data class SessionDependencies(
+    val gateway: SessionGateway?,
+    val requestAccount: (suspend (String) -> ApiResult)?,
+)
+
+@HiltViewModel
 internal class SessionViewModel(
     private val gateway: SessionGateway?,
     private val requestAccount: (suspend (String) -> ApiResult)?,
 ) : ViewModel() {
+    @Inject constructor(dependencies: SessionDependencies) : this(dependencies.gateway, dependencies.requestAccount)
+
     private val mutableState = MutableStateFlow(
         SessionState(
             restoring = gateway != null,

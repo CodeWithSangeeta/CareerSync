@@ -1,0 +1,13 @@
+# Prompt excerpts from the CareerSync build chat
+
+These are verbatim excerpts from the project owner's planning and implementation messages. They are selective, rather than a complete transcript. Days 3 and 4 planning excerpts come from the supplied briefs. No session exports are archived here.
+
+| Day | Planning prompt excerpt | Implementation prompt excerpt |
+| --- | --- | --- |
+| [1](day-01/README.md) | “First inspect the current repository and development environment.” “Create an implementation plan before making changes.” | “I approve the proposed Day 1 implementation plan. Proceed with implementation, with the following adjustments:” “Use GET /api/health as the backend health endpoint.” |
+| [2](day-02/README.md) | “Propose an implementation plan, dependency choices, database schema decisions and testing strategy.” “Wait for my approval before implementation.” | “Approved. Proceed with the proposed Day 2 implementation, with the following clarifications:” “Use port 55432 and maintain complete isolation from the existing SaathKhata and Rozana containers.” |
+| [3](day-03/README.md) | “Implement a secure authentication foundation using Firebase Authentication, Google Sign-In, Android Credential Manager, Firebase Admin SDK and Spring Security.” “Begin with inspection and planning only. Wait for my approval before modifying the project.” | “Approved. Proceed with the proposed Day 3 implementation.” “We will support only Google Sign-In for CareerSync V1. Do not implement Email/Password authentication or additional authentication providers.” |
+| [4](day-04/README.md) | “Build the actual Android application foundation, including the design system, navigation architecture, onboarding, authentication screen, basic profile setup and home dashboard.” “Day 4 implementation must be testable without requiring a running backend.” | “The Day 3 checkpoint has been committed.” “Proceed with the complete Day 4 implementation according to our previously approved plan and additional requirements.” “Ensure the entire user flow works without requiring a running Spring Boot backend after successful Firebase authentication.” |
+| [5](day-05/README.md) | “Implement the local resume import foundation using Hilt, Room Database, Storage Access Framework, app-private storage, Coroutines, Flow, ViewModel and Repository architecture.” | “Approved. Proceed with the complete Day 5 implementation in one continuous implementation cycle.” “Preserve the original PDF bytes.” “Do not allow validation to hang indefinitely.” |
+
+The daily pages supply the approved plans, follow-up decisions, and observed results. The historical model identifiers, reasoning effort, and reasons for those settings are unavailable in the inspected records.

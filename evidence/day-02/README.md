@@ -50,4 +50,11 @@ Recorded on 2026-12-05 (Asia/Calcutta).
 
 Firebase identity mapping is deferred to Day 3. Publication schema, cloud storage, and user operations are outside Day 2. Separate migration and runtime roles before deploying to production.
 
-The assistant operated as Codex. The exact model identifier and reasoning-effort setting were not available in the session.
+## Checkpoint and audit notes
+
+- [Planning and implementation prompt excerpts](../prompts.md). The project owner approved the dedicated port, confirmed that Firebase mapping belonged in Day 3, and required test isolation and cleanup of persistent verification data.
+- Git checkpoint on 2026-12-05 is [`99380ffafd878f3226be7b24cb8a586e11debccd`](https://github.com/CodeWithSangeeta/CareerSync/commit/99380ffafd878f3226be7b24cb8a586e11debccd).
+- An empty application schema would defer identity decisions but leave no JPA entity for the requested persistence check. A UUID-only table supplied that check. Real PostgreSQL was chosen for PostgreSQL-specific behavior. Separate migration and runtime roles were deferred for local development.
+- The SQL, container, and HTTP checks above were tool-observed. A separate human-run result, original test report, and screenshot were unavailable in the audited evidence.
+
+The assistant operated as Codex. The exact model identifier, reasoning effort, and reasons for those selections are unavailable.

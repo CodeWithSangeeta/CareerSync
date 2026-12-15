@@ -2,7 +2,11 @@
 
 ## Android
 
-Kotlin and Compose provide the native UI. An activity-scoped session ViewModel observes the Firebase session and tracks backend verification independently. A workspace ViewModel observes Preferences DataStore for onboarding and the current account's local profile. Screen composables collect state with lifecycle awareness. Navigation Compose drops the previous account's destinations when the Firebase UID changes. The activity uses ViewModel factories for dependency injection. Private documents belong in app-private storage. Android backup remains disabled. Internet permission supports Google Sign-In and authenticated account requests.
+Kotlin and Compose provide the native UI. An activity-scoped session ViewModel observes the Firebase session and tracks backend verification independently. A workspace ViewModel observes Preferences DataStore for onboarding and the current account's local profile. Screen composables collect state with lifecycle awareness. Navigation Compose drops the previous account's destinations when the Firebase UID changes. Hilt provides the session, preferences, and resume persistence dependencies. Room observes the active account's library and counter. Android backup remains disabled. Internet permission supports Google Sign-In and authenticated account requests.
+
+### Local PDF import
+
+The resume ViewModel owns the picker and form state for the current Firebase UID. The repository streams the selected content into app-private persistent storage, validates it through the isolated Android PDF parser, and uses a Room transaction to expose the resume and its initial version. Each file path uses a hash of the owner UID and two generated UUIDs. Startup reconciliation and imports share a lock. Reconciliation compares managed file paths with all committed version references before removing orphaned files. [Room schema](../android/app/schemas/com.sangeeta.careersync.app.data.resume.ResumeDatabase/1.json) · [Local import lifecycle and checks](resume-import.md)
 
 ## Publication services
 
