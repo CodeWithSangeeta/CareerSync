@@ -12,6 +12,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import com.sangeeta.careersync.app.data.local.LocalProfile
+import com.sangeeta.careersync.app.data.application.JobCounts
 import com.sangeeta.careersync.app.ui.components.Glyph
 import com.sangeeta.careersync.app.ui.components.FeaturePanel
 import com.sangeeta.careersync.app.ui.components.IconTile
@@ -23,7 +24,7 @@ import com.sangeeta.careersync.app.ui.components.StatusMessage
 import com.sangeeta.careersync.app.ui.theme.Space
 
 @Composable
-internal fun HomeScreen(profile: LocalProfile, resumeCount: Int?, openResumes: () -> Unit) {
+internal fun HomeScreen(profile: LocalProfile, resumeCount: Int?, jobs: JobCounts? = null, openResumes: () -> Unit) {
     ScreenColumn {
         Text("CareerSync", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
         ScreenTitle(profile.name.takeIf { it.isNotBlank() }?.let { "Welcome, $it" } ?: "Welcome to CareerSync",
@@ -37,14 +38,19 @@ internal fun HomeScreen(profile: LocalProfile, resumeCount: Int?, openResumes: (
             if (maxWidth >= 328.dp && LocalDensity.current.fontScale <= 1.3f) {
                 Row(horizontalArrangement = Arrangement.spacedBy(Space.small)) {
                     CountPanel("Resumes", resumeCount, Modifier.weight(1f))
-                    CountPanel("Applications", 0, Modifier.weight(1f))
+                    CountPanel("Applications", jobs?.total, Modifier.weight(1f))
                 }
             } else {
                 Column(verticalArrangement = Arrangement.spacedBy(Space.small)) {
                     CountPanel("Resumes", resumeCount)
-                    CountPanel("Applications", 0)
+                    CountPanel("Applications", jobs?.total)
                 }
             }
+        }
+        Panel {
+            Text("Application status", style = MaterialTheme.typography.titleMedium)
+            Text("In progress · ${jobs?.inProgress ?: "—"}")
+            Text("Newer local resume available · ${jobs?.newer ?: "—"}")
         }
         Panel {
             Text("Resume updates", style = MaterialTheme.typography.titleMedium)

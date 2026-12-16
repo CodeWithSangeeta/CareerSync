@@ -3,6 +3,10 @@ package com.sangeeta.careersync.app.di
 import android.content.Context
 import android.os.Build
 import androidx.room.Room
+import androidx.room.RoomDatabase
+import androidx.sqlite.db.SupportSQLiteDatabase
+import com.sangeeta.careersync.app.data.application.JobMigration2To3
+import com.sangeeta.careersync.app.data.application.installJobGuards
 import com.google.firebase.FirebaseApp
 import com.google.firebase.auth.FirebaseAuth
 import com.sangeeta.careersync.app.BuildConfig
@@ -53,7 +57,13 @@ internal object AndroidDependencies {
     @Singleton
     fun database(@ApplicationContext context: Context): ResumeDatabase =
         Room.databaseBuilder(context, ResumeDatabase::class.java, "career-resumes.db")
-            .addMigrations(ResumeMigration1To2).build()
+            .addMigrations(ResumeMigration1To2, JobMigration2To3)
+            .addCallback(object : RoomDatabase.Callback() {
+                override fun onCreate(db: SupportSQLiteDatabase) = installJobGuards(db)
+            }).build()
+
+    @Provides
+    fun jobs(database: ResumeDatabase) = database.jobs()
 
     @Provides
     fun dao(database: ResumeDatabase) = database.resumes()

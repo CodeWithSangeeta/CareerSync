@@ -12,6 +12,9 @@ import androidx.room.RoomDatabase
 import androidx.room.Transaction
 import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
+import com.sangeeta.careersync.app.data.application.JobApplication
+import com.sangeeta.careersync.app.data.application.JobDao
+import com.sangeeta.careersync.app.data.application.JobStatusEvent
 import kotlinx.coroutines.flow.Flow
 
 @Entity(
@@ -143,7 +146,9 @@ internal val ResumeMigration1To2 = object : Migration(1, 2) {
     }
 }
 
-@Database(entities = [ResumeEntity::class, ResumeVersionEntity::class], version = 2, exportSchema = true)
+@Database(entities = [ResumeEntity::class, ResumeVersionEntity::class, JobApplication::class, JobStatusEvent::class],
+    version = 3, exportSchema = true)
 internal abstract class ResumeDatabase : RoomDatabase() {
     abstract fun resumes(): ResumeDao
+    abstract fun jobs(): JobDao
 }

@@ -31,6 +31,8 @@ import com.sangeeta.careersync.app.feature.profile.ProfileScreen
 import com.sangeeta.careersync.app.feature.signin.SignInScreen
 import com.sangeeta.careersync.app.feature.workspace.ApplicationsScreen
 import com.sangeeta.careersync.app.feature.workspace.HomeScreen
+import com.sangeeta.careersync.app.feature.application.*
+import com.sangeeta.careersync.app.data.application.dashboard
 import com.sangeeta.careersync.app.feature.resume.ResumeLibraryState
 import com.sangeeta.careersync.app.feature.resume.ResumeViewModel
 import com.sangeeta.careersync.app.feature.resume.ResumesScreen
@@ -63,6 +65,7 @@ internal fun CareerNavigation(
     clearGoogleState: suspend () -> Unit,
     resumes: ResumeViewModel? = null,
     details: ResumeDetailsViewModel? = null,
+    jobs: JobsViewModel? = null,
 ) {
     val current by session.state.collectAsStateWithLifecycle()
     val startup by workspace.startup.collectAsStateWithLifecycle()
@@ -70,6 +73,7 @@ internal fun CareerNavigation(
     val uid = current.account?.uid
     val scope = current.accountScope
     val resumeState = resumes?.state?.collectAsStateWithLifecycle()
+    val jobState = jobs?.state?.collectAsStateWithLifecycle()
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) {
         resumes?.selectionResult(it)
     }
@@ -138,7 +142,8 @@ internal fun CareerNavigation(
                         if (uid != null) {
                             composable(WorkspaceTab.Home.route) {
                                 val count = resumeState?.value?.takeIf { it.scope == scope }?.count
-                                HomeScreen(startup.profile ?: LocalProfile(), count) {
+                                HomeScreen(startup.profile ?: LocalProfile(), count,
+                                    jobState?.value?.takeIf { it.scope == scope }?.rows?.dashboard()) {
                                     navigation.selectTab(WorkspaceTab.Resumes)
                                 }
                             }
@@ -195,7 +200,34 @@ internal fun CareerNavigation(
                                     },
                                 )
                             }
-                            composable(WorkspaceTab.Applications.route) { ApplicationsScreen() }
+                            composable(WorkspaceTab.Applications.route) {
+                                if (jobs == null || scope == null) ApplicationsScreen() else {
+                                    JobList(jobState?.value?.takeIf { it.scope == scope } ?: JobsState(),
+                                        add = { navigation.navigate("add-job") { launchSingleTop = true } },
+                                        open = { navigation.navigate("job/$it") { launchSingleTop = true } },
+                                        retry = { jobs.reload(scope) })
+                                }
+                            }
+                            if (jobs != null && scope != null) {
+                                composable("add-job") {
+                                    AddJob(jobState?.value?.takeIf { it.scope == scope } ?: JobsState(),
+                                        scope, jobs) { navigation.popBackStack() }
+                                }
+                                composable("job/{id}") { entry ->
+                                    val id = entry.arguments?.getString("id") ?: return@composable
+                                    JobDetails(jobState?.value?.takeIf { it.scope == scope } ?: JobsState(),
+                                        scope, id, jobs, details, back = { navigation.popBackStack() },
+                                        download = { visit, version ->
+                                            details?.beginDownload(visit, version)?.let { filename ->
+                                                try {
+                                                    exportPicker.launch(filename)
+                                                } catch (_: android.content.ActivityNotFoundException) {
+                                                    details.pickerUnavailable(download = true)
+                                                }
+                                            }
+                                        })
+                                }
+                            }
                             composable(WorkspaceTab.Profile.route) {
                                 ProfileScreen(startup.profile ?: LocalProfile(), current.backend,
                                     edit = { workspace.dismissWrite(); navigation.navigate(EDIT_PROFILE) { launchSingleTop = true } },

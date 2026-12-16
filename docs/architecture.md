@@ -14,6 +14,12 @@ Room V2 adds nullable version notes through a non-destructive migration. The exi
 
 An account generation and visit identity scope details, picker callbacks, rendering, and exports. The non-exported preview service holds a read-only descriptor for one selected version. It renders off the main thread and streams a single bounded pixel frame through a pipe while the client reads concurrently. Binder carries only descriptors and small control messages. Closing, timeout and disconnect release resources. Rendered pages stay in a memory-only cache. The provider exposes only temporary share copies in the dedicated cache directory. User-directed downloads stream through SAF. [Resume versions and device checks](resume-versions.md)
 
+### Local job applications
+
+Room V3 adds job applications and ordered status history through an additive migration. Owner-qualified resume-version foreign keys keep a planned version and a confirmed original version separate. SQLite triggers guard reference completeness and prohibit changes to a confirmed submission reference. Transactional writes update the current status and history together. Hilt provides the job repository, and the account generation scopes the tracker, dashboard and PDF callbacks.
+
+The latest local version is derived from the resume history. The tracker opens the original version through the existing isolated renderer and export flow. Applications and their private fields stay on the device. [Application workflow and device checklist](job-applications.md)
+
 ## Publication services
 
 The planned Spring Boot API accepts a specific resume version after an explicit publish action. The backend will store the authorized document in S3-compatible object storage and use PostgreSQL for necessary publication metadata. Firebase Authentication is planned for account-holder operations. Private job records, job descriptions, notes, and unpublished resume versions stay on the device by default.

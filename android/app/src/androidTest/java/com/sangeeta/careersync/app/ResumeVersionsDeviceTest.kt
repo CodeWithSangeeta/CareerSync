@@ -8,6 +8,7 @@ import androidx.core.content.FileProvider
 import androidx.room.Room
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import com.sangeeta.careersync.app.data.application.JobMigration2To3
 import com.sangeeta.careersync.app.data.resume.IsolatedPdfValidator
 import com.sangeeta.careersync.app.data.resume.LocalResumeRepository
 import com.sangeeta.careersync.app.data.resume.MissingResume
@@ -53,7 +54,7 @@ class ResumeVersionsDeviceTest {
         try {
             createV1(databasePath, owner, resume, version, oldPath, original.size)
             val database = Room.databaseBuilder(context, ResumeDatabase::class.java, databasePath.name)
-                .addMigrations(ResumeMigration1To2).build()
+                .addMigrations(ResumeMigration1To2, JobMigration2To3).build()
             try {
                 val repository = LocalResumeRepository(database.resumes(), store, IsolatedPdfValidator(context))
                 val secondWriter = LocalResumeRepository(database.resumes(), store, IsolatedPdfValidator(context))
@@ -91,7 +92,7 @@ class ResumeVersionsDeviceTest {
                 database.close()
             }
             val reopened = Room.databaseBuilder(context, ResumeDatabase::class.java, databasePath.name)
-                .addMigrations(ResumeMigration1To2).build()
+                .addMigrations(ResumeMigration1To2, JobMigration2To3).build()
             try {
                 val repository = LocalResumeRepository(reopened.resumes(), store, IsolatedPdfValidator(context))
                 assertEquals(3, repository.history(owner, resume).first().size)

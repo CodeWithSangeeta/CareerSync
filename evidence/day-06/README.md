@@ -1,5 +1,9 @@
 # Day 6 local PDF preview and version management
 
+## Closeout confirmed in the Day 7 brief
+
+The owner reported that the manual rapid-scroll preview retest passed and that Day 6 was committed and pushed. Local `main` and `origin/main` both resolved to `cfd54815022b0d22355b2236882d9557b1e3be73` at Day 7 inspection. Earlier pending statements below describe the status at those earlier checkpoints. The original Day 5 library upgrade, independent manual byte comparison after metadata editing, older Android runtime coverage and quantitative preview measurements remain unverified.
+
 The owner approved the plan and required an in-place upgrade that preserves Day 5 PDFs, an isolated preview renderer, immutable versions, and rejection of stale callbacks after an A → B → A switch. The starting commit is `acc1957`, which matched local `origin/main` at inspection. The owner reported pushing Day 5.
 
 The approved design uses an additive Room migration, an owner-scoped version transaction and shared import pipeline, a bounded isolated renderer with descriptor-based IPC, a dedicated FileProvider cache, and a Storage Access Framework destination. The owner deferred the visual redesign, PostgreSQL recovery, and cloud functionality.

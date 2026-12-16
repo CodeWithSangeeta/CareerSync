@@ -1,0 +1,424 @@
+{
+  "formatVersion": 1,
+  "database": {
+    "version": 3,
+    "identityHash": "6605619990a5f5f4899308137247a039",
+    "entities": [
+      {
+        "tableName": "resumes",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`ownerUid` TEXT NOT NULL, `resumeId` TEXT NOT NULL, `name` TEXT NOT NULL, `targetRole` TEXT, `createdAt` INTEGER NOT NULL, `modifiedAt` INTEGER NOT NULL, PRIMARY KEY(`ownerUid`, `resumeId`))",
+        "fields": [
+          {
+            "fieldPath": "ownerUid",
+            "columnName": "ownerUid",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "resumeId",
+            "columnName": "resumeId",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "name",
+            "columnName": "name",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "targetRole",
+            "columnName": "targetRole",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "createdAt",
+            "columnName": "createdAt",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "modifiedAt",
+            "columnName": "modifiedAt",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "ownerUid",
+            "resumeId"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_resumes_ownerUid_modifiedAt",
+            "unique": false,
+            "columnNames": [
+              "ownerUid",
+              "modifiedAt"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_resumes_ownerUid_modifiedAt` ON `${TABLE_NAME}` (`ownerUid`, `modifiedAt`)"
+          }
+        ]
+      },
+      {
+        "tableName": "resume_versions",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`ownerUid` TEXT NOT NULL, `resumeId` TEXT NOT NULL, `versionId` TEXT NOT NULL, `number` INTEGER NOT NULL, `relativePath` TEXT NOT NULL, `originalFilename` TEXT NOT NULL, `sizeBytes` INTEGER NOT NULL, `createdAt` INTEGER NOT NULL, `notes` TEXT, PRIMARY KEY(`ownerUid`, `resumeId`, `versionId`), FOREIGN KEY(`ownerUid`, `resumeId`) REFERENCES `resumes`(`ownerUid`, `resumeId`) ON UPDATE NO ACTION ON DELETE CASCADE )",
+        "fields": [
+          {
+            "fieldPath": "ownerUid",
+            "columnName": "ownerUid",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "resumeId",
+            "columnName": "resumeId",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "versionId",
+            "columnName": "versionId",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "number",
+            "columnName": "number",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "relativePath",
+            "columnName": "relativePath",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "originalFilename",
+            "columnName": "originalFilename",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "sizeBytes",
+            "columnName": "sizeBytes",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "createdAt",
+            "columnName": "createdAt",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "notes",
+            "columnName": "notes",
+            "affinity": "TEXT"
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "ownerUid",
+            "resumeId",
+            "versionId"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_resume_versions_ownerUid_resumeId_number",
+            "unique": true,
+            "columnNames": [
+              "ownerUid",
+              "resumeId",
+              "number"
+            ],
+            "orders": [],
+            "createSql": "CREATE UNIQUE INDEX IF NOT EXISTS `index_resume_versions_ownerUid_resumeId_number` ON `${TABLE_NAME}` (`ownerUid`, `resumeId`, `number`)"
+          },
+          {
+            "name": "index_resume_versions_relativePath",
+            "unique": true,
+            "columnNames": [
+              "relativePath"
+            ],
+            "orders": [],
+            "createSql": "CREATE UNIQUE INDEX IF NOT EXISTS `index_resume_versions_relativePath` ON `${TABLE_NAME}` (`relativePath`)"
+          }
+        ],
+        "foreignKeys": [
+          {
+            "table": "resumes",
+            "onDelete": "CASCADE",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "ownerUid",
+              "resumeId"
+            ],
+            "referencedColumns": [
+              "ownerUid",
+              "resumeId"
+            ]
+          }
+        ]
+      },
+      {
+        "tableName": "job_applications",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`ownerUid` TEXT NOT NULL, `applicationId` TEXT NOT NULL, `status` TEXT NOT NULL, `appliedDate` TEXT, `plannedResumeId` TEXT, `plannedVersionId` TEXT, `submittedResumeId` TEXT, `submittedVersionId` TEXT, `submissionRecordedAt` INTEGER, `createdAt` INTEGER NOT NULL, `modifiedAt` INTEGER NOT NULL, `archivedAt` INTEGER, `company` TEXT NOT NULL, `title` TEXT NOT NULL, `location` TEXT, `postingUrl` TEXT, `description` TEXT, `notes` TEXT, PRIMARY KEY(`ownerUid`, `applicationId`), FOREIGN KEY(`ownerUid`, `plannedResumeId`, `plannedVersionId`) REFERENCES `resume_versions`(`ownerUid`, `resumeId`, `versionId`) ON UPDATE NO ACTION ON DELETE RESTRICT , FOREIGN KEY(`ownerUid`, `submittedResumeId`, `submittedVersionId`) REFERENCES `resume_versions`(`ownerUid`, `resumeId`, `versionId`) ON UPDATE NO ACTION ON DELETE RESTRICT )",
+        "fields": [
+          {
+            "fieldPath": "ownerUid",
+            "columnName": "ownerUid",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "applicationId",
+            "columnName": "applicationId",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "status",
+            "columnName": "status",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "appliedDate",
+            "columnName": "appliedDate",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "plannedResumeId",
+            "columnName": "plannedResumeId",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "plannedVersionId",
+            "columnName": "plannedVersionId",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "submittedResumeId",
+            "columnName": "submittedResumeId",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "submittedVersionId",
+            "columnName": "submittedVersionId",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "submissionRecordedAt",
+            "columnName": "submissionRecordedAt",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "createdAt",
+            "columnName": "createdAt",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "modifiedAt",
+            "columnName": "modifiedAt",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "archivedAt",
+            "columnName": "archivedAt",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "fields.company",
+            "columnName": "company",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "fields.title",
+            "columnName": "title",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "fields.location",
+            "columnName": "location",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "fields.postingUrl",
+            "columnName": "postingUrl",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "fields.description",
+            "columnName": "description",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "fields.notes",
+            "columnName": "notes",
+            "affinity": "TEXT"
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "ownerUid",
+            "applicationId"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_job_applications_ownerUid_archivedAt_modifiedAt",
+            "unique": false,
+            "columnNames": [
+              "ownerUid",
+              "archivedAt",
+              "modifiedAt"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_job_applications_ownerUid_archivedAt_modifiedAt` ON `${TABLE_NAME}` (`ownerUid`, `archivedAt`, `modifiedAt`)"
+          },
+          {
+            "name": "index_job_applications_ownerUid_plannedResumeId_plannedVersionId",
+            "unique": false,
+            "columnNames": [
+              "ownerUid",
+              "plannedResumeId",
+              "plannedVersionId"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_job_applications_ownerUid_plannedResumeId_plannedVersionId` ON `${TABLE_NAME}` (`ownerUid`, `plannedResumeId`, `plannedVersionId`)"
+          },
+          {
+            "name": "index_job_applications_ownerUid_submittedResumeId_submittedVersionId",
+            "unique": false,
+            "columnNames": [
+              "ownerUid",
+              "submittedResumeId",
+              "submittedVersionId"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_job_applications_ownerUid_submittedResumeId_submittedVersionId` ON `${TABLE_NAME}` (`ownerUid`, `submittedResumeId`, `submittedVersionId`)"
+          }
+        ],
+        "foreignKeys": [
+          {
+            "table": "resume_versions",
+            "onDelete": "RESTRICT",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "ownerUid",
+              "plannedResumeId",
+              "plannedVersionId"
+            ],
+            "referencedColumns": [
+              "ownerUid",
+              "resumeId",
+              "versionId"
+            ]
+          },
+          {
+            "table": "resume_versions",
+            "onDelete": "RESTRICT",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "ownerUid",
+              "submittedResumeId",
+              "submittedVersionId"
+            ],
+            "referencedColumns": [
+              "ownerUid",
+              "resumeId",
+              "versionId"
+            ]
+          }
+        ]
+      },
+      {
+        "tableName": "application_status_history",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`ownerUid` TEXT NOT NULL, `applicationId` TEXT NOT NULL, `status` TEXT NOT NULL, `changedAt` INTEGER NOT NULL, `eventId` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, FOREIGN KEY(`ownerUid`, `applicationId`) REFERENCES `job_applications`(`ownerUid`, `applicationId`) ON UPDATE NO ACTION ON DELETE CASCADE )",
+        "fields": [
+          {
+            "fieldPath": "ownerUid",
+            "columnName": "ownerUid",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "applicationId",
+            "columnName": "applicationId",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "status",
+            "columnName": "status",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "changedAt",
+            "columnName": "changedAt",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "eventId",
+            "columnName": "eventId",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": true,
+          "columnNames": [
+            "eventId"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_application_status_history_ownerUid_applicationId_eventId",
+            "unique": false,
+            "columnNames": [
+              "ownerUid",
+              "applicationId",
+              "eventId"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_application_status_history_ownerUid_applicationId_eventId` ON `${TABLE_NAME}` (`ownerUid`, `applicationId`, `eventId`)"
+          }
+        ],
+        "foreignKeys": [
+          {
+            "table": "job_applications",
+            "onDelete": "CASCADE",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "ownerUid",
+              "applicationId"
+            ],
+            "referencedColumns": [
+              "ownerUid",
+              "applicationId"
+            ]
+          }
+        ]
+      }
+    ],
+    "setupQueries": [
+      "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '6605619990a5f5f4899308137247a039')"
+    ]
+  }
+}
