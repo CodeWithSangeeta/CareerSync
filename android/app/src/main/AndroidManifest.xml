@@ -16,5 +16,12 @@
         </activity>
         <service android:name=".data.resume.PdfValidationService"
             android:exported="false" android:isolatedProcess="true" />
+        <service android:name=".data.resume.PdfPreviewService"
+            android:exported="false" android:isolatedProcess="true" android:process=":pdf_preview" />
+        <provider android:name=".data.resume.ResumeShareProvider"
+            android:authorities="${applicationId}.resume-share" android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/resume_share_paths" />
+        </provider>
     </application>
 </manifest>

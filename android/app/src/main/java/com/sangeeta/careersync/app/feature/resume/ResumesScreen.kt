@@ -2,6 +2,7 @@ package com.sangeeta.careersync.app.feature.resume
 
 import android.text.format.Formatter
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -32,6 +33,7 @@ internal fun ResumesScreen(
     save: (String, String) -> Unit,
     cancel: () -> Unit,
     retry: () -> Unit,
+    openResume: (String) -> Unit,
 ) {
     val selected = state.selection
     val context = LocalContext.current
@@ -76,7 +78,7 @@ internal fun ResumesScreen(
         } else {
             val dates = remember { DateFormat.getDateInstance(DateFormat.MEDIUM) }
             for (resume in state.items) {
-                Panel {
+                Panel(Modifier.clickable { openResume(resume.resumeId) }) {
                     Text(resume.name, style = MaterialTheme.typography.titleLarge)
                     resume.targetRole?.let { Text(it) }
                     val size = Formatter.formatFileSize(context, resume.sizeBytes)

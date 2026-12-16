@@ -18,8 +18,10 @@ import com.sangeeta.careersync.app.data.resume.IsolatedPdfValidator
 import com.sangeeta.careersync.app.data.resume.LocalResumeRepository
 import com.sangeeta.careersync.app.data.resume.PdfDocuments
 import com.sangeeta.careersync.app.data.resume.ResumeDatabase
+import com.sangeeta.careersync.app.data.resume.ResumeMigration1To2
 import com.sangeeta.careersync.app.data.resume.ResumeRepository
 import com.sangeeta.careersync.app.data.resume.ResumeStorage
+import com.sangeeta.careersync.app.data.resume.ResumeVersions
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -50,7 +52,8 @@ internal object AndroidDependencies {
     @Provides
     @Singleton
     fun database(@ApplicationContext context: Context): ResumeDatabase =
-        Room.databaseBuilder(context, ResumeDatabase::class.java, "career-resumes.db").build()
+        Room.databaseBuilder(context, ResumeDatabase::class.java, "career-resumes.db")
+            .addMigrations(ResumeMigration1To2).build()
 
     @Provides
     fun dao(database: ResumeDatabase) = database.resumes()
@@ -69,7 +72,13 @@ internal object AndroidDependencies {
         dao: com.sangeeta.careersync.app.data.resume.ResumeDao,
         storage: ResumeStorage,
         validator: com.sangeeta.careersync.app.data.resume.PdfValidator,
-    ): ResumeRepository = LocalResumeRepository(dao, storage, validator)
+    ): LocalResumeRepository = LocalResumeRepository(dao, storage, validator)
+
+    @Provides
+    fun library(repository: LocalResumeRepository): ResumeRepository = repository
+
+    @Provides
+    fun versions(repository: LocalResumeRepository): ResumeVersions = repository
 
     @Provides
     fun documents(@ApplicationContext context: Context): PdfDocuments = ContentPdfDocuments(context.contentResolver)

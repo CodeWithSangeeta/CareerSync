@@ -29,6 +29,7 @@ internal enum class ImportIssue(val message: String) {
 }
 
 internal class ImportFailure(val issue: ImportIssue) : Exception()
+internal class MissingResume : IOException()
 
 internal data class PdfSource(val displayName: String, val sizeHint: Long?, val open: () -> InputStream)
 internal data class ResumeDetails(val name: String, val role: String?)
@@ -48,16 +49,49 @@ internal interface ResumeRepository {
     )
 }
 
+internal interface ResumeVersions {
+    fun history(owner: String, resumeId: String): Flow<List<ResumeVersionRow>>
+    suspend fun file(owner: String, resumeId: String, versionId: String): File
+    suspend fun append(owner: String, resumeId: String, document: PdfSource, notes: String, active: () -> Boolean)
+    suspend fun edit(owner: String, resumeId: String, details: ResumeDetails, active: () -> Boolean)
+}
+
 internal class LocalResumeRepository(
     private val dao: ResumeDao,
     private val storage: ResumeStorage,
     private val validator: PdfValidator,
-) : ResumeRepository {
+) : ResumeRepository, ResumeVersions {
     private val filesLock = Mutex()
     private var recovered = false
 
     override fun library(owner: String) = dao.observeLibrary(owner).onStart { recoverOnce() }
     override fun count(owner: String) = dao.observeCount(owner).onStart { recoverOnce() }
+    override fun history(owner: String, resumeId: String) = dao.observeVersions(owner, resumeId).onStart { recoverOnce() }
+
+    override suspend fun file(owner: String, resumeId: String, versionId: String): File =
+        withContext(Dispatchers.IO) {
+            val version = dao.version(owner, resumeId, versionId) ?: throw MissingResume()
+            val expected = storage.path(owner, resumeId, versionId)
+            if (version.relativePath != expected) throw MissingResume()
+            storage.file(expected, createParents = false).takeIf { it.isFile && it.length() == version.sizeBytes }
+                ?: throw IOException("PDF unavailable")
+        }
+
+    override suspend fun edit(owner: String, resumeId: String, details: ResumeDetails, active: () -> Boolean) {
+        require(details.name.isNotBlank() && details.name.length <= 100 && (details.role?.length ?: 0) <= 100)
+        filesLock.withLock {
+            if (!active()) throw CancellationException()
+            if (dao.edit(owner, resumeId, details.name.trim(), details.role?.trim()?.ifEmpty { null },
+                    System.currentTimeMillis()) != 1) throw MissingResume()
+        }
+    }
+
+    override suspend fun append(owner: String, resumeId: String, document: PdfSource, notes: String, active: () -> Boolean) {
+        require(owner.isNotBlank() && notes.length <= 500)
+        saveVersion(owner, resumeId, document, active) {
+            dao.appendVersion(it.copy(notes = notes.trim().ifEmpty { null }))
+        }
+    }
 
     private suspend fun recoverOnce() = withContext(Dispatchers.IO) {
         filesLock.withLock { recoverLocked() }
@@ -72,11 +106,27 @@ internal class LocalResumeRepository(
 
     override suspend fun import(owner: String, document: PdfSource, details: ResumeDetails, stillActive: () -> Boolean) {
         require(owner.isNotBlank() && details.name.isNotBlank())
+        val resumeId = UUID.randomUUID().toString()
+        saveVersion(owner, resumeId, document, stillActive) { version ->
+            val time = version.createdAt
+            dao.insertInitialVersion(
+                ResumeEntity(owner, resumeId, details.name.trim(), details.role?.trim()?.ifEmpty { null }, time, time),
+                version,
+            )
+        }
+    }
+
+    private suspend fun saveVersion(
+        owner: String,
+        resumeId: String,
+        document: PdfSource,
+        stillActive: () -> Boolean,
+        commit: suspend (ResumeVersionEntity) -> Unit,
+    ) {
         withContext(Dispatchers.IO) {
             filesLock.withLock {
                 recoverLocked()
                 if (!stillActive()) throw CancellationException()
-                val resumeId = UUID.randomUUID().toString()
                 val versionId = UUID.randomUUID().toString()
                 val relativePath = storage.path(owner, resumeId, versionId)
                 val final = storage.file(relativePath)
@@ -91,10 +141,7 @@ internal class LocalResumeRepository(
                     if (final.exists() || !staging.renameTo(final)) throw ImportFailure(ImportIssue.Storage)
                     finalized = true
                     val time = System.currentTimeMillis()
-                    dao.insertInitialVersion(
-                        ResumeEntity(owner, resumeId, details.name.trim(), details.role?.trim()?.ifEmpty { null }, time, time),
-                        ResumeVersionEntity(owner, resumeId, versionId, 1, relativePath, document.displayName, size, time),
-                    )
+                    commit(ResumeVersionEntity(owner, resumeId, versionId, 1, relativePath, document.displayName, size, time))
                 } catch (error: Exception) {
                     if (finalized) {
                         // A cancelled transaction can still have committed. Only delete a confirmed orphan.
@@ -116,6 +163,8 @@ internal class LocalResumeRepository(
 internal suspend fun copyPdf(document: PdfSource, staging: File): Long {
     val input = try {
         document.open()
+    } catch (cancelled: CancellationException) {
+        throw cancelled
     } catch (_: Exception) {
         throw ImportFailure(ImportIssue.Unreadable)
     }
@@ -161,11 +210,11 @@ internal class ResumeStorage(root: File) {
         return "$scope/$resumeId/$versionId.pdf"
     }
 
-    fun file(relativePath: String): File {
+    fun file(relativePath: String, createParents: Boolean = true): File {
         val target = File(root, relativePath)
         check(target.canonicalFile == target && target.path.startsWith(root.path + File.separator))
         val parent = checkNotNull(target.parentFile)
-        if (!parent.isDirectory && !parent.mkdirs()) throw ImportFailure(ImportIssue.Storage)
+        if (createParents && !parent.isDirectory && !parent.mkdirs()) throw ImportFailure(ImportIssue.Storage)
         return target
     }
 

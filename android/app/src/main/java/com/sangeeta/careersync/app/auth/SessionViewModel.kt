@@ -74,7 +74,13 @@ internal data class SessionState(
     val account: LocalAccount? = null,
     val signIn: SignInStatus = SignInStatus.Ready,
     val backend: BackendStatus = BackendStatus.Idle,
+    val accountGeneration: Int = 0,
 )
+
+internal data class AccountScope(val uid: String, val generation: Int)
+
+internal val SessionState.accountScope: AccountScope?
+    get() = account?.let { AccountScope(it.uid, accountGeneration) }
 
 internal data class SessionDependencies(
     val gateway: SessionGateway?,
@@ -118,6 +124,7 @@ internal class SessionViewModel(
         mutableState.value = SessionState(
             restoring = false,
             account = account,
+            accountGeneration = generation,
             signIn = if (account == null) SignInStatus.SessionExpired else SignInStatus.Ready,
         )
         if (account != null) retry()
@@ -181,7 +188,7 @@ internal class SessionViewModel(
         signingOut = true
         generation++
         verification?.cancel()
-        mutableState.value = SessionState(restoring = false, signIn = SignInStatus.SigningOut)
+        mutableState.value = SessionState(restoring = false, signIn = SignInStatus.SigningOut, accountGeneration = generation)
         auth.signOut()
         viewModelScope.launch {
             val status = try {
@@ -192,7 +199,7 @@ internal class SessionViewModel(
             } catch (_: Exception) {
                 SignInStatus.CredentialCleanupFailed
             }
-            mutableState.value = SessionState(restoring = false, signIn = status)
+            mutableState.value = SessionState(restoring = false, signIn = status, accountGeneration = generation)
             signingOut = false
         }
     }

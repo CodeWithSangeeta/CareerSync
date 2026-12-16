@@ -135,6 +135,13 @@ class ResumeRepositoryTest {
     }
 
     private class FakeDao : ResumeDao() {
+        override fun observeVersions(owner: String, resumeId: String) =
+            kotlinx.coroutines.flow.flowOf(emptyList<com.sangeeta.careersync.app.data.resume.ResumeVersionRow>())
+        override suspend fun version(owner: String, resumeId: String, versionId: String): ResumeVersionEntity? = null
+        override suspend fun latestNumber(owner: String, resumeId: String): Int? = error("Use transaction")
+        override suspend fun touch(owner: String, resumeId: String, time: Long): Int = error("Use transaction")
+        override suspend fun edit(owner: String, resumeId: String, name: String, role: String?, time: Long): Int =
+            error("Unexpected edit")
         val rows = MutableStateFlow(emptyList<Pair<ResumeEntity, ResumeVersionEntity>>())
         var failWrite = false
         var failAfterWrite = false

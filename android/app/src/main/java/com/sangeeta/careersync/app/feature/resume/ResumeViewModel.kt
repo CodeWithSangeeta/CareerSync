@@ -4,6 +4,8 @@ import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.sangeeta.careersync.app.auth.SessionState
+import com.sangeeta.careersync.app.auth.AccountScope
+import com.sangeeta.careersync.app.auth.accountScope
 import com.sangeeta.careersync.app.data.resume.ImportFailure
 import com.sangeeta.careersync.app.data.resume.ImportIssue
 import com.sangeeta.careersync.app.data.resume.PdfDocuments
@@ -25,6 +27,7 @@ import kotlinx.coroutines.launch
 
 internal data class ResumeLibraryState(
     val owner: String? = null,
+    val scope: AccountScope? = null,
     val items: List<ResumeSummary> = emptyList(),
     val count: Int? = null,
     val loadFailed: Boolean = false,
@@ -45,31 +48,31 @@ internal class ResumeViewModel @Inject constructor(
     private var session: StateFlow<SessionState>? = null
     private var libraryJob: Job? = null
     private var operation: Job? = null
-    private var pickerOwner: String? = null
+    private var pickerOwner: AccountScope? = null
 
     fun observeSession(source: StateFlow<SessionState>) {
         if (session === source) return
         check(session == null)
         session = source
         viewModelScope.launch {
-            source.map { it.account?.uid }.distinctUntilChanged().collect { owner ->
+            source.map { it.accountScope }.distinctUntilChanged().collect { scope ->
                 operation?.cancel()
                 libraryJob?.cancel()
-                mutableState.value = ResumeLibraryState(owner = owner)
-                if (owner != null) load(owner)
+                mutableState.value = ResumeLibraryState(owner = scope?.uid, scope = scope)
+                if (scope != null) load(scope)
             }
         }
     }
 
-    private fun isActive(owner: String): Boolean =
-        session?.value?.account?.uid == owner && state.value.owner == owner
+    private fun isActive(scope: AccountScope): Boolean =
+        session?.value?.accountScope == scope && state.value.scope == scope
 
-    private fun load(owner: String) {
+    private fun load(owner: AccountScope) {
         libraryJob?.cancel()
         mutableState.value = state.value.copy(loadFailed = false)
         libraryJob = viewModelScope.launch {
             try {
-                combine(repository.library(owner), repository.count(owner)) { list, count -> list to count }
+                combine(repository.library(owner.uid), repository.count(owner.uid)) { list, count -> list to count }
                     .collect { (list, count) ->
                         if (isActive(owner)) mutableState.value = state.value.copy(items = list, count = count)
                     }
@@ -82,11 +85,11 @@ internal class ResumeViewModel @Inject constructor(
     }
 
     fun retryLibrary() {
-        state.value.owner?.takeIf(::isActive)?.let(::load)
+        state.value.scope?.takeIf(::isActive)?.let(::load)
     }
 
     fun beginPicker(): Boolean {
-        val owner = state.value.owner ?: return false
+        val owner = state.value.scope ?: return false
         if (!isActive(owner) || pickerOwner != null || state.value.saving || state.value.readingSelection) return false
         pickerOwner = owner
         mutableState.value = state.value.copy(issue = null, imported = false)
@@ -123,13 +126,13 @@ internal class ResumeViewModel @Inject constructor(
     }
 
     fun save(name: String, role: String) {
-        val owner = state.value.owner ?: return
+        val owner = state.value.scope ?: return
         val document = state.value.selection ?: return
         if (!isActive(owner) || state.value.saving || name.isBlank()) return
         mutableState.value = state.value.copy(saving = true, issue = null)
         operation = viewModelScope.launch {
             try {
-                repository.import(owner, document, ResumeDetails(name, role)) { isActive(owner) }
+                repository.import(owner.uid, document, ResumeDetails(name, role)) { isActive(owner) }
                 if (isActive(owner)) mutableState.value = state.value.copy(
                     saving = false, selection = null, imported = true,
                 )

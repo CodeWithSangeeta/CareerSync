@@ -17,6 +17,7 @@ import com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
 import com.sangeeta.careersync.app.auth.SessionViewModel
 import com.sangeeta.careersync.app.feature.resume.ResumeViewModel
+import com.sangeeta.careersync.app.feature.resume.ResumeDetailsViewModel
 import com.sangeeta.careersync.app.navigation.CareerNavigation
 import com.sangeeta.careersync.app.navigation.Stage
 import com.sangeeta.careersync.app.navigation.WorkspaceViewModel
@@ -32,6 +33,7 @@ class MainActivity : ComponentActivity() {
 
     private val session by viewModels<SessionViewModel>()
     private val resumes by viewModels<ResumeViewModel>()
+    private val resumeDetails by viewModels<ResumeDetailsViewModel>()
 
     private val workspace by viewModels<WorkspaceViewModel>(extrasProducer = {
         defaultViewModelCreationExtras.withCreationCallback<WorkspaceViewModel.Factory> {
@@ -48,6 +50,7 @@ class MainActivity : ComponentActivity() {
         )
         val startup = workspace.startup
         resumes.observeSession(session.state)
+        resumeDetails.observeSession(session.state)
         splash.setKeepOnScreenCondition { startup.value.stage == Stage.Loading }
         setContent {
             CareerTheme {
@@ -55,6 +58,7 @@ class MainActivity : ComponentActivity() {
                     session, workspace, ::googleToken,
                     clearGoogleState = { credentials.clearCredentialState(ClearCredentialStateRequest()) },
                     resumes = resumes,
+                    details = resumeDetails,
                 )
             }
         }

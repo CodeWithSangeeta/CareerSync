@@ -9,9 +9,11 @@ import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavGraph.Companion.findStartDestination
@@ -21,6 +23,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.sangeeta.careersync.app.auth.SessionViewModel
+import com.sangeeta.careersync.app.auth.accountScope
 import com.sangeeta.careersync.app.data.local.LocalProfile
 import com.sangeeta.careersync.app.feature.onboarding.OnboardingScreen
 import com.sangeeta.careersync.app.feature.profile.ProfileForm
@@ -31,6 +34,10 @@ import com.sangeeta.careersync.app.feature.workspace.HomeScreen
 import com.sangeeta.careersync.app.feature.resume.ResumeLibraryState
 import com.sangeeta.careersync.app.feature.resume.ResumeViewModel
 import com.sangeeta.careersync.app.feature.resume.ResumesScreen
+import com.sangeeta.careersync.app.feature.resume.ResumeDetailsScreen
+import com.sangeeta.careersync.app.feature.resume.ResumeDetailsViewModel
+import com.sangeeta.careersync.app.feature.resume.ResumeDetailState
+import com.sangeeta.careersync.app.feature.resume.ResumeVisit
 import com.sangeeta.careersync.app.ui.components.Glyph
 import com.sangeeta.careersync.app.ui.components.LineIcon
 import com.sangeeta.careersync.app.ui.components.LoadingState
@@ -46,6 +53,7 @@ private enum class WorkspaceTab(val route: String, val label: String, val icon: 
 }
 
 private const val EDIT_PROFILE = "edit-profile"
+private const val RESUME_DETAILS = "resume/{resumeId}"
 
 @Composable
 internal fun CareerNavigation(
@@ -54,19 +62,27 @@ internal fun CareerNavigation(
     requestGoogleToken: suspend () -> String,
     clearGoogleState: suspend () -> Unit,
     resumes: ResumeViewModel? = null,
+    details: ResumeDetailsViewModel? = null,
 ) {
     val current by session.state.collectAsStateWithLifecycle()
     val startup by workspace.startup.collectAsStateWithLifecycle()
     val write by workspace.writeState.collectAsStateWithLifecycle()
     val uid = current.account?.uid
+    val scope = current.accountScope
     val resumeState = resumes?.state?.collectAsStateWithLifecycle()
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) {
         resumes?.selectionResult(it)
     }
+    val versionPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) {
+        details?.versionResult(it)
+    }
+    val exportPicker = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/pdf")) {
+        details?.downloadResult(it)
+    }
     val stage = if (startup.uid == uid || startup.stage == Stage.StorageError) startup.stage else Stage.Loading
 
     // A change of Firebase account or onboarding phase disposes of the previous graph and its view state.
-    key(stage, uid) {
+    key(stage, scope) {
         val navigation = rememberNavController()
         val entry by navigation.currentBackStackEntryAsState()
         val route = entry?.destination?.route
@@ -121,13 +137,13 @@ internal fun CareerNavigation(
                     Stage.Workspace -> {
                         if (uid != null) {
                             composable(WorkspaceTab.Home.route) {
-                                val count = resumeState?.value?.takeIf { it.owner == uid }?.count
+                                val count = resumeState?.value?.takeIf { it.scope == scope }?.count
                                 HomeScreen(startup.profile ?: LocalProfile(), count) {
                                     navigation.selectTab(WorkspaceTab.Resumes)
                                 }
                             }
                             composable(WorkspaceTab.Resumes.route) {
-                                val library = resumeState?.value?.takeIf { it.owner == uid }
+                                val library = resumeState?.value?.takeIf { it.scope == scope }
                                     ?: ResumeLibraryState(count = if (resumes == null) 0 else null)
                                 ResumesScreen(
                                     library,
@@ -143,6 +159,40 @@ internal fun CareerNavigation(
                                     save = { name, role -> resumes?.save(name, role) },
                                     cancel = { resumes?.cancel() },
                                     retry = { resumes?.retryLibrary() },
+                                    openResume = { resumeId ->
+                                        if (details != null) navigation.navigate("resume/$resumeId") { launchSingleTop = true }
+                                    },
+                                )
+                            }
+                            if (details != null && scope != null) composable(RESUME_DETAILS) { entry ->
+                                val id = entry.arguments?.getString("resumeId") ?: return@composable
+                                val visit = remember(scope, id) { ResumeVisit(scope, id) }
+                                DisposableEffect(visit) {
+                                    details.enter(visit)
+                                    onDispose { details.leave(visit) }
+                                }
+                                val state by details.state.collectAsStateWithLifecycle()
+                                ResumeDetailsScreen(
+                                    state.takeIf { it.visit === visit } ?: ResumeDetailState(), visit, details,
+                                    back = { navigation.popBackStack() },
+                                    add = {
+                                        if (details.beginVersion(visit)) {
+                                            try {
+                                                versionPicker.launch(arrayOf("application/pdf"))
+                                            } catch (_: android.content.ActivityNotFoundException) {
+                                                details.pickerUnavailable(download = false)
+                                            }
+                                        }
+                                    },
+                                    download = { versionId ->
+                                        details.beginDownload(visit, versionId)?.let { filename ->
+                                            try {
+                                                exportPicker.launch(filename)
+                                            } catch (_: android.content.ActivityNotFoundException) {
+                                                details.pickerUnavailable(download = true)
+                                            }
+                                        }
+                                    },
                                 )
                             }
                             composable(WorkspaceTab.Applications.route) { ApplicationsScreen() }

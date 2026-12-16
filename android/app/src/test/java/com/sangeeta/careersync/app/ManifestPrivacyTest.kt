@@ -51,4 +51,20 @@ class ManifestPrivacyTest {
             })
         }
     }
+
+    @Test
+    fun previewAndShareArePrivateComponents() {
+        val services = manifest.getElementsByTagName("service")
+        val preview = (0 until services.length).map { services.item(it) as Element }
+            .single { it.getAttributeNS(androidNamespace, "name").endsWith(".PdfPreviewService") }
+        assertEquals("true", preview.getAttributeNS(androidNamespace, "isolatedProcess"))
+        assertEquals("false", preview.getAttributeNS(androidNamespace, "exported"))
+        val providers = manifest.getElementsByTagName("provider")
+        val share = (0 until providers.length).map { providers.item(it) as Element }
+            .single { it.getAttributeNS(androidNamespace, "name").endsWith(".ResumeShareProvider") }
+        assertEquals("false", share.getAttributeNS(androidNamespace, "exported"))
+        assertEquals("true", share.getAttributeNS(androidNamespace, "grantUriPermissions"))
+        val config = share.getElementsByTagName("meta-data").item(0) as Element
+        assertEquals("@xml/resume_share_paths", config.getAttributeNS(androidNamespace, "resource"))
+    }
 }

@@ -8,6 +8,12 @@ Kotlin and Compose provide the native UI. An activity-scoped session ViewModel o
 
 The resume ViewModel owns the picker and form state for the current Firebase UID. The repository streams the selected content into app-private persistent storage, validates it through the isolated Android PDF parser, and uses a Room transaction to expose the resume and its initial version. Each file path uses a hash of the owner UID and two generated UUIDs. Startup reconciliation and imports share a lock. Reconciliation compares managed file paths with all committed version references before removing orphaned files. [Room schema](../android/app/schemas/com.sangeeta.careersync.app.data.resume.ResumeDatabase/1.json) · [Local import lifecycle and checks](resume-import.md)
 
+### Local PDF preview, versions, and export
+
+Room V2 adds nullable version notes through a non-destructive migration. The existing owner-qualified version key and unique ordinal index remain. A single Room transaction allocates the next ordinal, inserts the new version and updates its parent timestamp. The shared import lock coordinates file finalization and recovery. Library and details queries resolve the latest committed version for the active Firebase UID.
+
+An account generation and visit identity scope details, picker callbacks, rendering, and exports. The non-exported preview service holds a read-only descriptor for one selected version. It renders off the main thread and streams a single bounded pixel frame through a pipe while the client reads concurrently. Binder carries only descriptors and small control messages. Closing, timeout and disconnect release resources. Rendered pages stay in a memory-only cache. The provider exposes only temporary share copies in the dedicated cache directory. User-directed downloads stream through SAF. [Resume versions and device checks](resume-versions.md)
+
 ## Publication services
 
 The planned Spring Boot API accepts a specific resume version after an explicit publish action. The backend will store the authorized document in S3-compatible object storage and use PostgreSQL for necessary publication metadata. Firebase Authentication is planned for account-holder operations. Private job records, job descriptions, notes, and unpublished resume versions stay on the device by default.
