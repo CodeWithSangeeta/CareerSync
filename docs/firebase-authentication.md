@@ -23,6 +23,8 @@ Set-Location android
 
 Sign in with Google and open the Profile tab. Confirm the status reports that the CareerSync account is verified. To complete the deferred Day 3 check, confirm the same UUID is returned by the backend across separate sign-ins without recording credentials or identifiers in evidence. Remove forwarding with `& $adb reverse --remove tcp:8080` when done.
 
+Set the Firebase project ID and ADC in the PowerShell session that invokes `backend/start-local.ps1`. Keep credentials outside the repository. The launcher inherits those settings and supplies the database configuration and JVM time zone. To test loss of the local API on Android, remove only the device's `tcp:8080` reverse rule and reopen the app so it starts account verification again. Restore the reverse rule and use **Retry verification** in Profile. Spring Boot can keep running with its original launch settings throughout this check.
+
 The debug HTTP exception applies to `localhost` on API 24 and later. Use an HTTPS-configured release build for authentication on API 23. Release builds use the HTTPS endpoint supplied by `-PcareersyncBackendUrl=https://api.example.com/api/me`. The release manifest and network configuration deny cleartext, and the client rejects HTTP before opening a connection. Redirect following is disabled on authenticated requests.
 
 ## Endpoint and security contract

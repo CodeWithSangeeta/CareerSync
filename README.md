@@ -33,20 +33,21 @@ docker compose up -d --wait postgres
 docker compose ps postgres
 ```
 
-PostgreSQL listens on `127.0.0.1:55432` by default. To change the port, set `CAREERSYNC_DB_PORT` in `.env` and export the same value to the backend process. Compose reads `.env` automatically. Spring Boot reads the process environment. Set the application password in that environment before starting the API. This PowerShell example assumes the hexadecimal values described above.
+PostgreSQL listens on `127.0.0.1:55432` by default. If needed, set `CAREERSYNC_DB_PORT` in `.env`. Use the PowerShell launcher to pass the effective Compose password and loopback port to Spring Boot without displaying them. It sets `-Duser.timezone=Asia/Kolkata` for the Java process so PostgreSQL accepts the JDBC startup time zone. Build once and rebuild after backend code changes.
 
 ```powershell
-$env:CAREERSYNC_DB_PASSWORD = (Select-String -Path .env -Pattern '^CAREERSYNC_DB_PASSWORD=').Line.Split('=', 2)[1]
-$env:CAREERSYNC_DB_PORT = (Select-String -Path .env -Pattern '^CAREERSYNC_DB_PORT=').Line.Split('=', 2)[1]
 Set-Location backend
-.\gradlew.bat bootRun
+.\gradlew.bat bootJar
+.\start-local.ps1
 ```
 
-Check the running API from another terminal:
+Keep the launcher terminal open and use Ctrl+C to stop the backend. Check the running API from another terminal.
 
 ```powershell
 Invoke-RestMethod http://127.0.0.1:8080/api/health
 ```
+
+The health endpoint returns `{"status":"UP"}`. Requests to `/api/me` without a bearer token return HTTP 401. For an IDE launch, set the equivalent VM option and supply `CAREERSYNC_DB_PASSWORD` and, if customized, `CAREERSYNC_DB_PORT` through the IDE's local run environment. Keep credentials out of shared run configurations.
 
 Run `.\gradlew.bat build` from `backend/` to compile and test. Docker must be running. Testcontainers starts a separate PostgreSQL instance with generated credentials and an ephemeral loopback port. The development database may be stopped during tests.
 
