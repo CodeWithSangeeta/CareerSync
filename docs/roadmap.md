@@ -7,4 +7,5 @@
 - **Day 5 completed** Hilt, Room V1, and account-scoped local PDF import. Automated verification passed, and the owner reported that all manual cases passed on Android 15 (API 35). Version replacement and history remain later work. [Day 5 evidence](../evidence/day-05/README.md)
 - **Day 6 completed** local PDF preview, immutable versions, resume metadata editing, sharing and export. The owner confirmed the preview fix. Manual in-place upgrade against the existing Day 5 library remains unverified. [Day 6 evidence](../evidence/day-06/README.md)
 - **Day 7 completed** the local job tracker, exact submitted-version records, status history, archive and reactive dashboard counts. Automated verification passed, and the owner reported 50 manual checks passed, including the in-place Day 6 upgrade. [Day 7 evidence](../evidence/day-07/README.md)
-- **Later, sequencing provisional**. Add explicit publishing, selective updates and recruiter browser viewing. Define access controls, revocation, and retention before enabling publishing.
+- **Days 8–9** add explicit publishing, private storage, general and application-specific links, and anonymous browser viewing. [Publishing and device checks](cloud-publishing.md)
+- **Later, sequencing provisional**. Add selective updates, rollback, retention controls, and recruiter browser polish.

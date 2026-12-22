@@ -5,6 +5,7 @@ import com.careersync.backend.identity.AccountIdentityRepository
 import com.careersync.backend.auth.FirebaseIdentityVerifier
 import com.careersync.backend.auth.FirebaseVerificationUnavailable
 import com.careersync.backend.auth.InvalidFirebaseIdentity
+import com.careersync.backend.publishing.ResumeStorage
 import com.github.dockerjava.api.model.ExposedPort
 import com.github.dockerjava.api.model.PortBinding
 import com.github.dockerjava.api.model.Ports
@@ -21,6 +22,7 @@ import org.flywaydb.core.Flyway
 import org.junit.AfterClass
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.BeforeClass
 import org.junit.Test
 import org.springframework.boot.WebApplicationType
@@ -65,12 +67,84 @@ class BackendIntegrationTest {
     class FakeFirebase {
         @Bean
         @Primary
+        internal fun testStorage() = InMemoryResumeStorage()
+
+        @Bean
+        @Primary
         fun firebaseIdentityVerifier() = FirebaseIdentityVerifier { token ->
             when (token) {
-                "first", "second", "concurrent" -> "synthetic-$token"
+                "first", "second", "concurrent", "publisher", "stranger" -> "synthetic-$token"
                 "outage" -> throw FirebaseVerificationUnavailable()
                 else -> throw InvalidFirebaseIdentity()
             }
+        }
+    }
+
+    internal class InMemoryResumeStorage : ResumeStorage {
+        val objects = java.util.concurrent.ConcurrentHashMap<String, ByteArray>()
+        @Volatile var failUpload = false
+        override fun upload(key: String, pdf: ByteArray) {
+            objects[key] = pdf.copyOf()
+            if (failUpload) throw java.io.IOException("Synthetic storage failure")
+        }
+        override fun open(key: String) = objects.getValue(key).inputStream()
+        override fun delete(key: String) { objects.remove(key) }
+    }
+
+    @Test
+    fun publishingPreservesBytesAndProtectsBothPermanentLinkTypes() {
+        startBackend(WebApplicationType.SERVLET).use { context ->
+            val port = checkNotNull((context as ServletWebServerApplicationContext).webServer).port
+            val http = HttpClient.newHttpClient()
+            val store = context.getBean(InMemoryResumeStorage::class.java)
+            val resume = UUID.randomUUID()
+            val version = UUID.randomUUID()
+            val app = UUID.randomUUID()
+            val route = "/api/publications/general/$resume"
+            val appRoute = "/api/publications/application/$app"
+            val query = "?resumeId=$resume&versionId=$version"
+            val original = syntheticPdf()
+            fun call(method: String, path: String, user: String? = null, pdf: ByteArray? = null): HttpResponse<ByteArray> {
+                val request = HttpRequest.newBuilder(URI("http://127.0.0.1:$port$path")).timeout(Duration.ofSeconds(20))
+                if (user != null) request.header("Authorization", "Bearer $user")
+                if (pdf != null) request.header("Content-Type", "application/pdf")
+                request.method(method, if (pdf == null) HttpRequest.BodyPublishers.noBody() else HttpRequest.BodyPublishers.ofByteArray(pdf))
+                return http.send(request.build(), HttpResponse.BodyHandlers.ofByteArray())
+            }
+            fun path(response: HttpResponse<ByteArray>): String {
+                assertEquals(200, response.statusCode())
+                return Regex("/p/[A-Za-z0-9_-]{43}").find(response.body().decodeToString())!!.value
+            }
+            assertEquals(401, call("POST", route + query, pdf = original).statusCode())
+            assertEquals(401, call("POST", route + query, "invalid", original).statusCode())
+            assertEquals(404, call("GET", "/p/" + "a".repeat(43)).statusCode())
+            assertEquals(201, call("POST", "/api/me", "publisher").statusCode())
+            assertEquals(201, call("POST", "/api/me", "stranger").statusCode())
+            assertEquals(400, call("POST", route + query, "publisher", "%PDF-broken".encodeToByteArray()).statusCode())
+            assertEquals(413, call("POST", route + query, "publisher", ByteArray(4097)).statusCode())
+            store.failUpload = true
+            assertEquals(503, call("POST", route + query, "publisher", original).statusCode())
+            assertEquals(404, call("GET", route, "publisher").statusCode())
+            assertTrue(store.objects.isEmpty())
+            store.failUpload = false
+            val general = path(call("POST", route + query, "publisher", original))
+            assertEquals(general, path(call("POST", route + query, "publisher", original)))
+            val changed = original + '\n'.code.toByte()
+            assertEquals(409, call("POST", route + query, "publisher", changed).statusCode())
+            val submitted = path(call("POST", appRoute + query, "publisher", original))
+            assertFalse(general == submitted)
+            assertEquals(1, store.objects.size)
+            assertEquals(404, call("GET", route, "stranger").statusCode())
+            assertEquals(404, call("DELETE", route, "stranger").statusCode())
+            for (public in listOf(general, submitted, "$submitted/download")) {
+                val response = call("GET", public)
+                assertEquals(200, response.statusCode())
+                org.junit.Assert.assertArrayEquals(original, response.body())
+                assertTrue(response.headers().firstValue("Cache-Control").orElse("").contains("no-store"))
+            }
+            assertEquals(204, call("DELETE", route, "publisher").statusCode())
+            assertEquals(404, call("GET", general).statusCode())
+            assertEquals(200, call("GET", submitted).statusCode())
         }
     }
 
@@ -186,6 +260,7 @@ class BackendIntegrationTest {
                     assertEquals(1, it.executeUpdate())
                 }
                 assertEquals(1, config.target("2").load().migrate().migrationsExecuted)
+                assertEquals(1, config.target("3").load().migrate().migrationsExecuted)
                 connection.createStatement().executeQuery(
                     "SELECT id, firebase_uid FROM careersync.account_identity",
                 ).use { rows ->
@@ -204,6 +279,8 @@ class BackendIntegrationTest {
             .web(webType)
             .run(
                 "--server.port=0",
+                "--CAREERSYNC_PUBLIC_BASE_URL=https://example.test",
+                "--CAREERSYNC_STORAGE_MAX_BYTES=4096",
                 "--spring.datasource.url=${postgres.jdbcUrl}",
                 "--spring.datasource.username=${postgres.username}",
                 "--spring.datasource.password=${postgres.password}",

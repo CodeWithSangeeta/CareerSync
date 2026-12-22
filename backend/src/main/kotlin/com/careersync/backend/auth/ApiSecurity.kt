@@ -26,6 +26,8 @@ class ApiSecurity {
     @Bean
     fun apiSecurityFilterChain(http: HttpSecurity, verifier: FirebaseIdentityVerifier): SecurityFilterChain {
         val health = PathPatternRequestMatcher.withDefaults().matcher(HttpMethod.GET, "/api/health")
+        val publicPdf = PathPatternRequestMatcher.withDefaults().matcher(HttpMethod.GET, "/p/{token}")
+        val publicDownload = PathPatternRequestMatcher.withDefaults().matcher(HttpMethod.GET, "/p/{token}/download")
         val bearer = DefaultBearerTokenResolver()
         val entryPoint = AuthenticationEntryPoint { _, response, error ->
             val unavailable = error is AuthenticationServiceException
@@ -45,11 +47,14 @@ class ApiSecurity {
             .exceptionHandling { it.authenticationEntryPoint(entryPoint) }
             .authorizeHttpRequests {
                 it.dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
-                    .requestMatchers(health).permitAll()
+                    .requestMatchers(health, publicPdf, publicDownload).permitAll()
                     .anyRequest().authenticated()
             }
             .oauth2ResourceServer { resource ->
-                resource.bearerTokenResolver { request -> if (health.matches(request)) null else bearer.resolve(request) }
+                resource.bearerTokenResolver { request ->
+                    if (health.matches(request) || publicPdf.matches(request) || publicDownload.matches(request)) null
+                    else bearer.resolve(request)
+                }
                 resource.authenticationEntryPoint(entryPoint)
                 resource.withObjectPostProcessor(object : ObjectPostProcessor<BearerTokenAuthenticationFilter> {
                     override fun <O : BearerTokenAuthenticationFilter> postProcess(filter: O): O {

@@ -95,6 +95,13 @@ internal class ResumeDetailsViewModel @Inject constructor(
     private fun active(visit: ResumeVisit) =
         state.value.visit === visit && session?.value?.accountScope == visit.owner
 
+    fun isCurrentVisit(visit: ResumeVisit): Boolean = active(visit)
+
+    suspend fun publicationFile(visit: ResumeVisit, versionId: String): File {
+        val selected = select(visit, versionId) ?: throw CancellationException()
+        return resolve(selected) { active(visit) }
+    }
+
     fun beginVersion(visit: ResumeVisit): Boolean {
         if (!active(visit) || state.value.busy || picker != null || destination != null) return false
         picker = visit

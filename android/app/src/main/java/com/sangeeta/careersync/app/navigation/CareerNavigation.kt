@@ -40,6 +40,7 @@ import com.sangeeta.careersync.app.feature.resume.ResumeDetailsScreen
 import com.sangeeta.careersync.app.feature.resume.ResumeDetailsViewModel
 import com.sangeeta.careersync.app.feature.resume.ResumeDetailState
 import com.sangeeta.careersync.app.feature.resume.ResumeVisit
+import com.sangeeta.careersync.app.feature.resume.CloudPublication
 import com.sangeeta.careersync.app.ui.components.Glyph
 import com.sangeeta.careersync.app.ui.components.LineIcon
 import com.sangeeta.careersync.app.ui.components.LoadingState
@@ -179,6 +180,7 @@ internal fun CareerNavigation(
                                 val state by details.state.collectAsStateWithLifecycle()
                                 ResumeDetailsScreen(
                                     state.takeIf { it.visit === visit } ?: ResumeDetailState(), visit, details,
+                                    cloud = { versionId -> CloudPublication(session, visit, details, versionId) },
                                     back = { navigation.popBackStack() },
                                     add = {
                                         if (details.beginVersion(visit)) {
@@ -217,6 +219,9 @@ internal fun CareerNavigation(
                                     val id = entry.arguments?.getString("id") ?: return@composable
                                     JobDetails(jobState?.value?.takeIf { it.scope == scope } ?: JobsState(),
                                         scope, id, jobs, details, back = { navigation.popBackStack() },
+                                        cloud = { visit, version ->
+                                            if (details != null) CloudPublication(session, visit, details, version, id)
+                                        },
                                         download = { visit, version ->
                                             details?.beginDownload(visit, version)?.let { filename ->
                                                 try {

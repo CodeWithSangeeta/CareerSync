@@ -23,6 +23,10 @@ dependencies {
     implementation("org.springframework.boot:spring-boot-starter-data-jpa")
     implementation("org.springframework.boot:spring-boot-starter-flyway")
     implementation(kotlin("reflect"))
+    implementation(platform("software.amazon.awssdk:bom:2.31.77"))
+    implementation("software.amazon.awssdk:s3")
+    implementation("software.amazon.awssdk:url-connection-client")
+    implementation("org.apache.pdfbox:pdfbox:3.0.6")
     runtimeOnly("org.flywaydb:flyway-database-postgresql")
     runtimeOnly("org.postgresql:postgresql")
     testImplementation("junit:junit:4.13.2")
@@ -32,4 +36,7 @@ dependencies {
 tasks.test {
     useJUnit()
     systemProperty("user.timezone", "UTC")
+    val storageSmoke = providers.environmentVariable("CAREERSYNC_STORAGE_SMOKE").orElse("false")
+    inputs.property("storageSmoke", storageSmoke)
+    outputs.upToDateWhen { storageSmoke.get() != "true" }
 }

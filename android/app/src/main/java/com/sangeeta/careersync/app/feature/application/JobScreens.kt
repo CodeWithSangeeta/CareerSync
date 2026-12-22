@@ -65,6 +65,7 @@ internal fun AddJob(state: JobsState, scope: AccountScope, model: JobsViewModel,
 internal fun JobDetails(
     state: JobsState, scope: AccountScope, id: String, model: JobsViewModel, pdf: ResumeDetailsViewModel?,
     back: () -> Unit, download: (ResumeVisit, String) -> Unit,
+    cloud: @Composable (ResumeVisit, String) -> Unit = { _, _ -> },
 ) {
     val row = state.rows?.firstOrNull { it.job.applicationId == id }
     val app = row?.job
@@ -118,9 +119,11 @@ internal fun JobDetails(
         app.fields.description?.let { Panel { Text("Job description"); Text(it) } }
         app.fields.notes?.let { Panel { Text("Notes"); Text(it) } }
         if (app.submissionRecordedAt == null) {
+            StatusMessage("Application permanent link requires a confirmed submission with a resume version.")
             val planned = state.options.firstOrNull { it.resumeId == app.plannedResumeId && it.versionId == app.plannedVersionId }
             Text(planned?.let { "Planned · ${it.name} · Version ${it.number}" } ?: "No planned resume")
         } else if (submitted == null) {
+            StatusMessage("Application permanent link unavailable because no submitted resume version was recorded.")
             Text("Submission recorded without a known resume.")
         } else {
             Text("Originally submitted · ${row.resumeName} · Version ${row.submittedNumber}")
@@ -133,6 +136,8 @@ internal fun JobDetails(
                     Text("Share submitted PDF")
                 }
                 TextButton(enabled = enabled, onClick = { download(visit, submitted.versionId) }) { Text("Download submitted PDF") }
+                if (ready) cloud(visit, submitted.versionId)
+                else StatusMessage("Application permanent link requires access to the original submitted PDF.")
                 pdfState?.message?.let { StatusMessage(it, pdfState.failed) }
                 if (pdfState?.loadFailed == true || (pdfState != null && pdfState.rows != null && !ready)) {
                     StatusMessage("The submitted resume version is unavailable.", true)

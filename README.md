@@ -53,6 +53,8 @@ Run `.\gradlew.bat build` from `backend/` to compile and test. Docker must be ru
 
 See the [Firebase setup and device verification guide](docs/firebase-authentication.md) to enable the protected account endpoints and Google Sign-In.
 
+See the [cloud publishing guide](docs/cloud-publishing.md) to configure private storage, test the S3 round-trip, and verify recruiter links.
+
 Run `docker compose down` from the repository root to remove the development container and keep the named PostgreSQL volume. Initialization runs only for an empty volume. If you change a password in `.env` after initialization, rotate the matching PostgreSQL role password too.
 
 See [requirements](docs/product-requirements.md), [architecture](docs/architecture.md), [roadmap](docs/roadmap.md), and the verification evidence for [Day 1](evidence/day-01/README.md), [Day 2](evidence/day-02/README.md), [Day 3](evidence/day-03/README.md), and [Day 4](evidence/day-04/README.md).

@@ -130,6 +130,17 @@ internal class SessionViewModel(
         if (account != null) retry()
     }
 
+    fun canPublish(scope: AccountScope): Boolean = state.value.let {
+        it.accountScope == scope && it.backend is BackendStatus.Verified
+    }
+
+    suspend fun publicationToken(scope: AccountScope): String {
+        if (!canPublish(scope)) throw CancellationException()
+        return checkNotNull(gateway).token(scope.uid, false).also {
+            if (!canPublish(scope)) throw CancellationException()
+        }
+    }
+
     fun signIn(getGoogleToken: suspend () -> String) {
         val auth = gateway ?: return
         val current = state.value

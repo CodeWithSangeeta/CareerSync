@@ -63,6 +63,7 @@ internal fun ResumeDetailsScreen(
     back: () -> Unit,
     add: () -> Unit,
     download: (String) -> Unit,
+    cloud: @Composable (String) -> Unit = {},
 ) {
     val context = LocalContext.current
     val preview = state.preview
@@ -131,6 +132,7 @@ internal fun ResumeDetailsScreen(
                     preview = { model.preview(visit, row.version.versionId) },
                     share = { model.share(visit, row.version.versionId, context::startActivity) },
                     download = { download(row.version.versionId) },
+                    cloud = { cloud(row.version.versionId) },
                 )
             }
         }
@@ -146,6 +148,7 @@ private fun VersionPanel(
     preview: () -> Unit,
     share: () -> Unit,
     download: () -> Unit,
+    cloud: @Composable () -> Unit,
 ) {
     val context = LocalContext.current
     val version = row.version
@@ -155,6 +158,7 @@ private fun VersionPanel(
         Text(version.originalFilename)
         Text("${dates.format(Date(version.createdAt))} · ${Formatter.formatFileSize(context, version.sizeBytes)}")
         version.notes?.let { Text(it) }
+        cloud()
         Row(Modifier.horizontalScroll(rememberScrollState())) {
             TextButton(onClick = preview, enabled = enabled) { Text("Preview") }
             TextButton(onClick = share, enabled = enabled) { Text("Share") }

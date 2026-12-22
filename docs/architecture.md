@@ -22,9 +22,9 @@ The latest local version is derived from the resume history. The tracker opens t
 
 ## Publication services
 
-The planned Spring Boot API accepts a specific resume version after an explicit publish action. The backend will store the authorized document in S3-compatible object storage and use PostgreSQL for necessary publication metadata. Firebase Authentication is planned for account-holder operations. Private job records, job descriptions, notes, and unpublished resume versions stay on the device by default.
+Spring Boot accepts a specific PDF after an explicit publish action by a verified account. Flyway V3 separates immutable published versions from their link mappings. Durable pending reservations allow retries after interrupted S3 operations. The storage adapter keeps the Supabase bucket private. Private job records, job descriptions, notes, and unpublished resume versions stay on the device.
 
-The recruiter web interface will resolve an authorized publication and display the published resume through a responsive browser page. The current API binds to loopback and exposes public health and authenticated account endpoints.
+A browser can open the opaque link directly. Spring Boot resolves the active mapping and streams the PDF, and revoked links return 404. Public HTTPS origins are configurable and recruiter website polish is deferred. [Publishing and permanent link design](cloud-publishing.md)
 
 ## PostgreSQL foundation
 
