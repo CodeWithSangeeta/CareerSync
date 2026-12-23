@@ -14,8 +14,8 @@ Days 1–4 were audited on 2026-12-10. Day 5 was finalized on 2026-12-16 (Asia/C
 | [6 · PDF preview and resume versions](day-06/README.md) | All 14 instrumentation cases passed before the preview fix. Four targeted cases and the owner’s manual retest passed afterward. Manual in-place upgrade remains unverified. | `cfd5481`, matched local `origin/main`. The owner reported the push. |
 | [7 · Local job applications](day-07/README.md) | Implementation and testing complete. Debug and unsigned release builds, 19 JVM tests per variant, and 16 Vivo instrumentation tests passed. The owner reported 50 manual checks passed, including the in-place Day 6 upgrade. | `d9751b0`. The owner reported the push. |
 | [7.5 · Backend recovery](day-07-5/README.md) | Spring Boot, Firebase Admin setup, and four backend regressions passed. The owner reported device isolation and outage recovery passed. PostgreSQL confirmed two distinct account mappings and A’s unchanged original mapping. | `7c600d4` |
-| [8 · Cloud publishing](day-08/README.md) | Private Supabase round-trip and cleanup, backend build, and Android debug build passed. | Working tree |
-| [9 · Permanent links](day-09/README.md) | Five backend integration tests passed. Real-device publishing and external HTTPS browser verification remain open. | Working tree |
+| [8 · Cloud publishing](day-08/README.md) | Private Supabase upload, byte-for-byte retrieval, anonymous access denial and cleanup passed. The owner confirmed backend startup at schema version 3 and publishing on a physical device. | Implementation `ef919f2` |
+| [9 · Permanent links](day-09/README.md) | Five backend integration tests and 19 Android JVM tests passed. Debug and instrumentation APKs built. The owner confirmed all device checklist cases passed. External public HTTPS deployment and on-device instrumentation remain open. | Implementation `ef919f2` |
 
 [Planning and implementation prompt excerpts](prompts.md) preserve selected verbatim messages. The daily pages distinguish Codex-observed results from owner reports and pending checks.
 

@@ -15,6 +15,8 @@ From `backend/`:
 .\start-local.ps1
 ```
 
+During the owner’s manual run, direct Gradle `bootRun` returned PostgreSQL SQLSTATE `28P01`. Starting through `start-local.ps1` from the PowerShell session with the required Firebase environment resolved it. The owner verified database schema version 3 and HTTP 200 from `/api/health`. [Startup evidence](../evidence/day-08/README.md#owner-confirmed-backend-startup)
+
 For a real storage check using a synthetic PDF:
 
 ```powershell
@@ -40,6 +42,8 @@ A general scope is the resume UUID. An application scope is its local applicatio
 A durable reservation holds a unique storage key and content digest before any object write. An identical retry reconciles the original key. An ambiguous database commit retains the object for reconciliation. A definite storage failure attempts to clean up the unpublished object while it is locked against competing operations. Pending records stay private and can be retried. Automated sweeping of abandoned pending records and retention rules for revoked versions are deferred. Backend PDF checks cover size, media type, PDF structure, at least one readable page and password protection. They do not semantically inspect every page or sanitize the published bytes.
 
 ## Consolidated manual check
+
+The owner confirmed this checklist passed on a physical Android device after the updated APK was installed in place. External public HTTPS deployment remains pending. [Manual verification results](../evidence/day-09/README.md#owner-confirmed-device-results)
 
 For a general link, open **Resumes → resume → Version history → selected version → General permanent link**. For an application link, open **Applications → application → Originally submitted → Application permanent link**. In either panel, choose **Publish PDF and generate permanent link**, then confirm **Publish PDF**. An active link offers **Copy link**, **Share link**, and **Revoke link**. If verification is unavailable, check **Profile**. An application needs a confirmed submission with an accessible original PDF.
 
