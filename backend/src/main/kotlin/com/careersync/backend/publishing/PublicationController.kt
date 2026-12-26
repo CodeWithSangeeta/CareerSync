@@ -77,14 +77,35 @@ internal class PublicationController(private val publications: PublicationServic
         } catch (_: org.springframework.dao.DataAccessException) {
             return unavailable(HttpStatus.SERVICE_UNAVAILABLE)
         }
-        val original = if (state.original) "<a href=\"$token/original\">Open originally submitted PDF</a>" else ""
+        val original = if (state.original) """
+            <section><h2>Originally submitted resume</h2>
+            <a href="$token/original">View originally submitted resume</a></section>
+        """.trimIndent() else ""
+        val displayDate = java.time.format.DateTimeFormatter.ofPattern("d MMMM uuuu, h:mm a 'UTC'", java.util.Locale.ENGLISH)
+            .withZone(java.time.ZoneOffset.UTC).format(java.time.Instant.parse(state.updated))
         return page(HttpStatus.OK, template.replace("{{date}}", HtmlUtils.htmlEscape(state.updated))
+            .replace("{{displayDate}}", displayDate)
             .replace("{{token}}", token).replace("{{original}}", original)
             .replace("{{note}}", HtmlUtils.htmlEscape(state.note.orEmpty())))
     }
 
     @GetMapping("/p/{token}/pdf")
     fun pdf(@PathVariable token: String) = serve(token, "inline")
+
+    @GetMapping("/p/{token}/thumbnail")
+    fun thumbnail(@PathVariable token: String): ResponseEntity<ByteArray> {
+        val image = publications.thumbnail(token)
+        val fallback = """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 310">
+            <rect width="240" height="310" fill="#eff5f2"/>
+            <path d="M65 78H139L175 114V232H65Z" stroke="#174c44" fill="white" stroke-width="3"/>
+            <path d="M139 78V114H175" fill="none" stroke="#174c44" stroke-width="3"/>
+            <text x="120" y="174" fill="#174c44" text-anchor="middle" font-family="sans-serif" font-size="28" font-weight="bold">PDF</text>
+        </svg>"""
+        return ResponseEntity.ok().contentType(if (image == null) MediaType.parseMediaType("image/svg+xml") else MediaType.IMAGE_JPEG)
+            .header("Cache-Control", "private, no-store").header("Referrer-Policy", "no-referrer")
+            .header("X-Robots-Tag", "noindex, noarchive").header("Content-Security-Policy", "default-src 'none'")
+            .body(image ?: fallback.encodeToByteArray())
+    }
 
     @GetMapping("/p/{token}/original")
     fun original(@PathVariable token: String) = serve(token, "inline", true)
@@ -99,7 +120,6 @@ internal class PublicationController(private val publications: PublicationServic
             .header("Cache-Control", "private, no-store")
             .header("Referrer-Policy", "no-referrer")
             .header("X-Content-Type-Options", "nosniff")
-            .header("X-Frame-Options", "SAMEORIGIN")
             .header("X-Robots-Tag", "noindex, nofollow, noarchive")
             .body(InputStreamResource(pdf.stream))
     }
@@ -117,7 +137,7 @@ internal class PublicationController(private val publications: PublicationServic
         .contentType(MediaType("text", "html", Charsets.UTF_8))
         .header("Cache-Control", "private, no-store").header("Referrer-Policy", "no-referrer")
         .header("Vary", "Accept").header("X-Robots-Tag", "noindex, nofollow, noarchive")
-        .header("Content-Security-Policy", "default-src 'none'; style-src 'unsafe-inline'; frame-src 'self'; frame-ancestors 'none'; base-uri 'none'")
+        .header("Content-Security-Policy", "default-src 'none'; style-src 'unsafe-inline'; img-src 'self'; frame-ancestors 'none'; base-uri 'none'")
         .body(html)
 
     @ExceptionHandler(ResponseStatusException::class)

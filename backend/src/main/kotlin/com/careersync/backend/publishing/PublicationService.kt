@@ -201,16 +201,27 @@ internal class PublicationService(
     ).singleOrNull() ?: reject(HttpStatus.NOT_FOUND)
 
     fun open(token: String, original: Boolean = false): PublicPdf {
+        val objectRef = resolvePdf(token, original)
+        val stream = try { storage.open(objectRef.first) } catch (_: Exception) { reject(HttpStatus.SERVICE_UNAVAILABLE) }
+        return PublicPdf(stream, objectRef.second)
+    }
+
+    private val thumbnails = PdfThumbnails()
+
+    fun thumbnail(token: String): ByteArray? {
+        val (key, length) = resolvePdf(token, false)
+        return thumbnails.render(key, length) { storage.open(key) }
+    }
+
+    private fun resolvePdf(token: String, original: Boolean): Pair<String, Int> {
         if (!token.matches(Regex("[A-Za-z0-9_-]{43}"))) reject(HttpStatus.NOT_FOUND)
-        val objectRef = jdbc.query(
+        return jdbc.query(
             """SELECT v.object_key,v.byte_count FROM careersync.resume_link l
                JOIN careersync.published_version v ON v.owner_id=l.owner_id AND v.resume_id=l.resume_id
                 AND v.version_id=CASE WHEN ? THEN l.original_version_id ELSE l.current_version_id END
                WHERE l.capability=? AND NOT l.revoked AND v.ready AND (NOT ? OR l.link_kind='application')""",
             { rs, _ -> rs.getString(1) to rs.getInt(2) }, original, token, original,
         ).singleOrNull() ?: reject(HttpStatus.NOT_FOUND)
-        val stream = try { storage.open(objectRef.first) } catch (_: Exception) { reject(HttpStatus.SERVICE_UNAVAILABLE) }
-        return PublicPdf(stream, objectRef.second)
     }
 
     private fun lookup(owner: UUID, kind: String, scope: UUID) = jdbc.query(

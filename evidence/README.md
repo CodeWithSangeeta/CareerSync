@@ -16,8 +16,8 @@ Days 1–4 were audited on 2026-12-10. Day 5 was finalized on 2026-12-16 (Asia/C
 | [7.5 · Backend recovery](day-07-5/README.md) | Spring Boot, Firebase Admin setup, and four backend regressions passed. The owner reported device isolation and outage recovery passed. PostgreSQL confirmed two distinct account mappings and A’s unchanged original mapping. | `7c600d4` |
 | [8 · Cloud publishing](day-08/README.md) | Private Supabase upload, byte-for-byte retrieval, anonymous access denial and cleanup passed. The owner confirmed backend startup at schema version 3 and publishing on a physical device. | Implementation `ef919f2` |
 | [9 · Permanent links](day-09/README.md) | Five backend integration tests and 19 Android JVM tests passed. Debug and instrumentation APKs built. The owner confirmed all device checklist cases passed. External public HTTPS deployment and on-device instrumentation remain open. | Implementation `ef919f2` |
-| [10 · Selective publication updates](day-10/README.md) | V4 history, selected updates and rollback. Five backend, 19 Android JVM and 16 phone instrumentation tests passed. | Working tree |
-| [11 · Recruiter page](day-11/README.md) | Anonymous HTML and PDF HTTP checks and three headless layout sizes passed. Live browser PDF walkthrough and external HTTPS remain open. | Working tree |
+| [10 · Selective publication updates](day-10/README.md) | Owner confirmed selective updates, stable URLs, rollback and persistence. Initial checklist recorded 45/53. Dedicated concurrency testing remains open. | Working tree |
+| [11 · Recruiter page](day-11/README.md) | Owner confirmed local anonymous access, latest and original PDFs and revocation. Mobile fallback retest, desktop walkthrough and external HTTPS remain open. | Working tree |
 
 [Planning and implementation prompt excerpts](prompts.md) preserve selected verbatim messages. The daily pages distinguish Codex-observed results from owner reports and pending checks.
 

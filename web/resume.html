@@ -5,37 +5,58 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex,nofollow,noarchive">
   <meta name="referrer" content="no-referrer">
-  <title>Shared resume · CareerSync</title>
+  <title>Candidate resume · CareerSync</title>
   <style>
     :root{font-family:system-ui,sans-serif;color:#19282a;background:#f5f7f6}
     *{box-sizing:border-box}
     body{margin:0}
     header{background:white;border-bottom:1px solid #dbe4e1}
-    header div,main{max-width:70rem;margin:auto;padding:1rem clamp(1rem,4vw,2.5rem)}
-    header div{font-weight:750;color:#174c44}
-    h1{font-size:clamp(1.7rem,4vw,2.5rem);line-height:1.15;margin:.4rem 0}
-    p{line-height:1.55;margin:.6rem 0;color:#435758;overflow-wrap:anywhere}
+    header div,main,footer{max-width:54rem;margin:auto;padding:1rem clamp(1rem,4vw,2rem)}
+    header div{font-weight:750;color:#174c44;letter-spacing:-.03em}
+    h1{font-size:clamp(1.6rem,4vw,2.25rem);letter-spacing:-.04em;margin:.25rem 0 1rem}
+    h2{font-size:1.15rem;margin:0 0 .4rem;letter-spacing:-.02em}
+    section{background:white;border:1px solid #dbe4e1;border-radius:1rem;padding:clamp(1rem,3vw,1.7rem)}
+    .latest{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:center;gap:1.5rem}
+    p,footer{color:#435758;font-size:.875rem;line-height:1.5;overflow-wrap:anywhere}
+    p{margin:.4rem 0}
     .note:empty{display:none}
-    .actions{display:flex;flex-wrap:wrap;gap:.6rem 1.25rem;align-items:center;margin:1.3rem 0}
-    a{color:#155349;font-weight:650;padding:.55rem .15rem;text-underline-offset:.2em}
+    .note{padding:.65rem .8rem;background:#edf6f3;border-left:3px solid #177663;white-space:pre-wrap}
+    nav{display:grid;gap:.5rem;margin-top:1rem;text-align:center}
+    a{color:#155349;font-weight:650;padding:.7rem .2rem;text-underline-offset:.2em}
     a:focus-visible{outline:3px solid #137c68;outline-offset:4px}
-    .primary{background:#174c44;color:white;border-radius:.5rem;padding:.75rem 1.05rem;text-decoration:none}
-    iframe{display:block;width:100%;height:clamp(30rem,72vh,68rem);background:white;border:1px solid #dbe4e1;border-radius:.6rem}
+    .primary{background:#174c44;color:white;border-radius:.6rem;text-decoration:none}
+    .preview{display:block;justify-self:center;padding:0;width:100%;max-width:19rem}
+    img{display:block;width:100%;height:auto;max-height:25rem;object-fit:contain;box-shadow:0 4px 18px #183d3220;border:1px solid #dbe4e1;border-radius:.25rem}
+    section+section{margin-top:.85rem}
+    section+section a{display:inline-block;padding-block:.35rem}
+    footer{text-align:center;padding-top:0}
+    @media(max-width:640px){
+      .latest{grid-template-columns:1fr;gap:.85rem}
+      .preview{max-width:12rem}
+      img{max-height:16rem}
+    }
   </style>
 </head>
 <body>
   <header><div>CareerSync</div></header>
   <main>
-    <h1>Shared resume</h1>
-    <p>Last updated <time datetime="{{date}}">{{date}}</time></p>
-    <p class="note">{{note}}</p>
-    <nav class="actions" aria-label="Resume actions">
-      <a class="primary" href="{{token}}/download">Download PDF</a>
-      <a href="{{token}}/pdf">Open PDF in browser</a>
-      {{original}}
-    </nav>
-    <iframe title="Shared resume PDF preview" src="{{token}}/pdf" referrerpolicy="no-referrer"></iframe>
-    <p>If the preview is unavailable, open or download the PDF above.</p>
+    <h1>Candidate resume</h1>
+    <section class="latest">
+      <a class="preview" href="{{token}}/pdf">
+        <img src="{{token}}/thumbnail" alt="Open the full resume from its first-page preview" referrerpolicy="no-referrer">
+      </a>
+      <div>
+        <h2>Latest shared resume</h2>
+        <p>Updated <time datetime="{{date}}">{{displayDate}}</time></p>
+        <p class="note">{{note}}</p>
+        <nav aria-label="Latest resume actions">
+          <a class="primary" href="{{token}}/download">Download latest resume</a>
+          <a href="{{token}}/pdf">View full resume</a>
+        </nav>
+      </div>
+    </section>
+    {{original}}
   </main>
+  <footer>CareerSync</footer>
 </body>
 </html>

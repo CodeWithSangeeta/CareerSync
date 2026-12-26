@@ -119,6 +119,7 @@ private fun PublicationActions(session: SessionViewModel, visit: ResumeVisit, mo
     }
     if (current?.revoked == true) StatusMessage("Link revoked.")
     current?.url?.let { url ->
+        StatusMessage("Add this permanent link to your resume or share it alongside your PDF. Recruiters can open the latest version without signing in.")
         StatusMessage(if (current.version == versionId) "Link is active." else "Link is active for another version.")
         TextButton(enabled = !busy, onClick = {
             if (active()) {

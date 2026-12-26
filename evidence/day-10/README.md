@@ -6,6 +6,10 @@ Flyway V4 adds append-only history. Existing links receive a baseline event at m
 
 [API and manual workflow](../../docs/cloud-publishing.md)
 
+## Owner verification
+
+The owner recorded 45 of 53 initial checklist checks. They confirmed initial publication of a general link and two application links. Importing V2 left all three links on V1. Selecting the general and Google links moved them to V2 while Microsoft stayed on V1. All URLs remained stable. Individual rollback, history, selected-link revocation and persistence after reopening Android worked. Dedicated concurrency testing remains open.
+
 The backend command `gradlew.bat --offline :bootJar :test` passed all five integration tests. The live Supabase smoke test was skipped by default. The expanded HTTP case verified individual and combined updates, stable URLs, stored PDF reuse, rollback, original PDF retention, escaped notes, cross-account rejection and storage failure recovery. The migration case exercised V1 through V4. Concurrent publication mapping changes use the same owner lock, but a dedicated racing-update case was not run.
 
 Android `gradlew.bat --offline :app:assembleDebug :app:testDebugUnitTest` passed all 19 JVM tests. The instrumentation APK built, and both APKs installed in place. The connected phone passed all 16 existing instrumentation tests in 25.031 seconds. A real-account publication update and rollback walkthrough remains open.

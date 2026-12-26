@@ -31,6 +31,10 @@ The launcher supplies a loopback public base for machine-local checks only. Set 
 
 ### Selected updates and rollback
 
+On mobile and desktop, tap the first-page thumbnail or **View full resume** to open the current PDF. **Download latest resume** saves the original bytes. Application links also offer **View originally submitted resume**. The page displays update times in UTC.
+
+The same permanent link authorizes `GET /p/{capability}/thumbnail`. Each request resolves the current version before consulting the in-memory cache. Revoked and unknown links return 404. The server renders one first page at a time with a 1,000-pixel maximum edge. It caches up to 16 JPEGs of at most 512 KiB each by immutable storage key. If rendering is busy or fails, the page shows a PDF illustration. Browser responses use no-store.
+
 Open **Resumes → resume → Version history → target version → General permanent link → Load live update and rollback options**. Select the individual links, optionally enter a recruiter-visible note, and confirm **Publish update**. Application labels come from jobs on the device. The note is public to anyone with a selected link. Existing application notes and local version notes stay private.
 
 To restore the general link, use the history in that same panel. For an application link, open **Applications → application → Application permanent link → Load live update and rollback options**. Choose **Restore Version …** and confirm. Only versions previously shared by that link qualify. The application’s original submitted version stays fixed.

@@ -30,6 +30,7 @@ class ApiSecurity {
         val publicDownload = PathPatternRequestMatcher.withDefaults().matcher(HttpMethod.GET, "/p/{token}/download")
         val publicInline = PathPatternRequestMatcher.withDefaults().matcher(HttpMethod.GET, "/p/{token}/pdf")
         val publicOriginal = PathPatternRequestMatcher.withDefaults().matcher(HttpMethod.GET, "/p/{token}/original")
+        val thumbnail = PathPatternRequestMatcher.withDefaults().matcher(HttpMethod.GET, "/p/{token}/thumbnail")
         val bearer = DefaultBearerTokenResolver()
         val entryPoint = AuthenticationEntryPoint { _, response, error ->
             val unavailable = error is AuthenticationServiceException
@@ -43,18 +44,24 @@ class ApiSecurity {
             )
         }
         return http
+            .headers { headers ->
+                headers.frameOptions { it.disable() }
+                headers.addHeaderWriter { request, response ->
+                    response.setHeader("X-Frame-Options", if (publicInline.matches(request)) "SAMEORIGIN" else "DENY")
+                }
+            }
             .sessionManagement { it.sessionCreationPolicy(SessionCreationPolicy.STATELESS) }
             .requestCache { it.disable() }
             .csrf { it.disable() }
             .exceptionHandling { it.authenticationEntryPoint(entryPoint) }
             .authorizeHttpRequests {
                 it.dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
-                    .requestMatchers(health, publicPdf, publicDownload, publicInline, publicOriginal).permitAll()
+                    .requestMatchers(health, publicPdf, publicDownload, publicInline, publicOriginal, thumbnail).permitAll()
                     .anyRequest().authenticated()
             }
             .oauth2ResourceServer { resource ->
                 resource.bearerTokenResolver { request ->
-                    if (listOf(health, publicPdf, publicDownload, publicInline, publicOriginal).any { it.matches(request) }) null
+                    if (listOf(health, publicPdf, publicDownload, publicInline, publicOriginal, thumbnail).any { it.matches(request) }) null
                     else bearer.resolve(request)
                 }
                 resource.authenticationEntryPoint(entryPoint)
