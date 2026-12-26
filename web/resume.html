@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex,nofollow,noarchive">
+  <meta name="referrer" content="no-referrer">
+  <title>Shared resume · CareerSync</title>
+  <style>
+    :root{font-family:system-ui,sans-serif;color:#19282a;background:#f5f7f6}
+    *{box-sizing:border-box}
+    body{margin:0}
+    header{background:white;border-bottom:1px solid #dbe4e1}
+    header div,main{max-width:70rem;margin:auto;padding:1rem clamp(1rem,4vw,2.5rem)}
+    header div{font-weight:750;color:#174c44}
+    h1{font-size:clamp(1.7rem,4vw,2.5rem);line-height:1.15;margin:.4rem 0}
+    p{line-height:1.55;margin:.6rem 0;color:#435758;overflow-wrap:anywhere}
+    .note:empty{display:none}
+    .actions{display:flex;flex-wrap:wrap;gap:.6rem 1.25rem;align-items:center;margin:1.3rem 0}
+    a{color:#155349;font-weight:650;padding:.55rem .15rem;text-underline-offset:.2em}
+    a:focus-visible{outline:3px solid #137c68;outline-offset:4px}
+    .primary{background:#174c44;color:white;border-radius:.5rem;padding:.75rem 1.05rem;text-decoration:none}
+    iframe{display:block;width:100%;height:clamp(30rem,72vh,68rem);background:white;border:1px solid #dbe4e1;border-radius:.6rem}
+  </style>
+</head>
+<body>
+  <header><div>CareerSync</div></header>
+  <main>
+    <h1>Shared resume</h1>
+    <p>Last updated <time datetime="{{date}}">{{date}}</time></p>
+    <p class="note">{{note}}</p>
+    <nav class="actions" aria-label="Resume actions">
+      <a class="primary" href="{{token}}/download">Download PDF</a>
+      <a href="{{token}}/pdf">Open PDF in browser</a>
+      {{original}}
+    </nav>
+    <iframe title="Shared resume PDF preview" src="{{token}}/pdf" referrerpolicy="no-referrer"></iframe>
+    <p>If the preview is unavailable, open or download the PDF above.</p>
+  </main>
+</body>
+</html>

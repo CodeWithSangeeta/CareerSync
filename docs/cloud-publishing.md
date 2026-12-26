@@ -29,6 +29,16 @@ The launcher supplies a loopback public base for machine-local checks only. Set 
 
 ## Publication API
 
+### Selected updates and rollback
+
+Open **Resumes → resume → Version history → target version → General permanent link → Load live update and rollback options**. Select the individual links, optionally enter a recruiter-visible note, and confirm **Publish update**. Application labels come from jobs on the device. The note is public to anyone with a selected link. Existing application notes and local version notes stay private.
+
+To restore the general link, use the history in that same panel. For an application link, open **Applications → application → Application permanent link → Load live update and rollback options**. Choose **Restore Version …** and confirm. Only versions previously shared by that link qualify. The application’s original submitted version stays fixed.
+
+Authenticated management endpoints include `GET /api/publications/resume/{resume}/links`, `GET /api/publications/{kind}/{scope}/history`, and `POST /api/publications/resume/{resume}/change`. A change includes the target version and selected link scopes with their expected current versions. Send an exact PDF when the version needs storage. A bodyless request can reuse an already stored version. A rollback has one explicit target and uses previously published bytes. The backend locks the owner row and commits mapping and history changes together. A stale conflicting selection is rejected.
+
+Permanent URLs open a recruiter page when the browser requests HTML. Its inline PDF, download and original-submission actions use separate private-storage proxy routes. Existing direct PDF clients can still request the original link with a PDF or generic accept header. An invalid or revoked browser link displays an unavailable page. A temporary database failure returns a service-unavailable page.
+
 | Method and route | Behavior |
 | --- | --- |
 | `POST /api/publications/{kind}/{scope}?resumeId=…&versionId=…` | Accepts a raw `application/pdf` body from a verified owner. Returns the link for a successful publication or identical retry. |

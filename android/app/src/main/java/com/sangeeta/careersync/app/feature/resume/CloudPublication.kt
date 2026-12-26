@@ -7,6 +7,9 @@ import android.content.Intent
 import android.os.Build
 import android.os.PersistableBundle
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.foundation.layout.Row
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.*
@@ -29,6 +32,7 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
+import org.json.JSONArray
 
 private const val MAX_PUBLICATION_BYTES = 25_000_000L
 private data class CloudLink(val url: String?, val version: String, val revoked: Boolean)
@@ -41,6 +45,7 @@ internal fun CloudPublication(
     model: ResumeDetailsViewModel,
     versionId: String,
     applicationId: String? = null,
+    applicationNames: Map<String, String> = emptyMap(),
 ) {
     val auth by session.state.collectAsStateWithLifecycle()
     val allowed = auth.accountScope == visit.owner && auth.backend is BackendStatus.Verified
@@ -53,12 +58,12 @@ internal fun CloudPublication(
         StatusMessage("Open Profile and verify your CareerSync account to publish a permanent link.")
         return
     }
-    if (expanded) PublicationActions(session, visit, model, versionId, applicationId)
+    if (expanded) PublicationActions(session, visit, model, versionId, applicationId, applicationNames)
 }
 
 @Composable
 private fun PublicationActions(session: SessionViewModel, visit: ResumeVisit, model: ResumeDetailsViewModel,
-    versionId: String, applicationId: String?) {
+    versionId: String, applicationId: String?, applicationNames: Map<String, String>) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var link by remember(visit, versionId, applicationId) { mutableStateOf<CloudLink?>(null) }
@@ -104,6 +109,9 @@ private fun PublicationActions(session: SessionViewModel, visit: ResumeVisit, mo
         TextButton(onClick = { action("GET") }, enabled = !busy) { Text("Refresh publication status") }
     }
     val current = link
+    if (applicationId == null || (current != null && !current.revoked)) {
+        UpdateLinks(session, visit, model, versionId, applicationId, applicationNames)
+    }
     if (current == null) {
         TextButton(onClick = { confirmation = "POST" }, enabled = loaded && !busy && error == null) {
             Text("Publish PDF and generate permanent link")
@@ -144,6 +152,147 @@ private fun PublicationActions(session: SessionViewModel, visit: ResumeVisit, mo
             dismissButton = { TextButton(onClick = { confirmation = null }) { Text("Cancel") } })
     }
 }
+
+private data class ManagedLink(val kind: String, val scope: String, val version: String, val original: String)
+
+@Composable
+private fun UpdateLinks(session: SessionViewModel, visit: ResumeVisit, model: ResumeDetailsViewModel,
+    versionId: String, applicationId: String?, applicationNames: Map<String, String>) {
+    val scope = rememberCoroutineScope()
+    var links by remember { mutableStateOf<List<ManagedLink>?>(null) }
+    var selected by remember { mutableStateOf(setOf<ManagedLink>()) }
+    var history by remember { mutableStateOf<List<JSONObject>>(emptyList()) }
+    var note by remember { mutableStateOf("") }
+    var busy by remember { mutableStateOf(false) }
+    var message by remember { mutableStateOf<String?>(null) }
+    var confirm by remember { mutableStateOf<String?>(null) }
+    val resume = UUID.fromString(visit.resumeId)
+    val route = "/api/publications/resume/$resume"
+    val rows by model.state.collectAsStateWithLifecycle()
+    fun label(id: String) = rows.rows?.firstOrNull { it.version.versionId == id }
+        ?.let { "Version ${it.version.number}" } ?: id.take(8)
+    fun active() = session.canPublish(visit.owner) && model.isCurrentVisit(visit)
+    fun run(action: suspend (String) -> Unit) {
+        if (busy || !active()) return
+        busy = true
+        message = null
+        scope.launch {
+            try { action(session.publicationToken(visit.owner)) }
+            catch (cancelled: CancellationException) { throw cancelled }
+            catch (_: Exception) { if (active()) message = "Could not finish. Refresh link status and retry." }
+            finally { busy = false }
+        }
+    }
+    suspend fun refresh(token: String) {
+        val array = JSONArray(linkExchange("$route/links", token, null, false, ::active))
+        val current = List(array.length()) { i ->
+            val j = array.getJSONObject(i)
+            ManagedLink(j.getString("kind"), j.getString("scope"), j.getString("versionId"), j.getString("originalVersionId"))
+        }
+        if (!active()) return
+        links = if (applicationId == null) current else current.filter { it.kind == "application" && it.scope == applicationId }
+        selected = emptySet()
+        val managed = links?.firstOrNull { applicationId != null || it.kind == "general" }
+        if (managed != null) {
+            val events = JSONArray(linkExchange("/api/publications/${managed.kind}/${managed.scope}/history", token, null, false, ::active))
+            if (active()) history = List(events.length()) { events.getJSONObject(it) }
+        }
+    }
+    fun change(target: String, rollback: Boolean) = run { token ->
+        val chosen = if (rollback) setOf(checkNotNull(links?.firstOrNull { applicationId != null || it.kind == "general" }))
+            else selected
+        val query = chosen.joinToString("") { "&target=${it.kind}:${it.scope}:${it.version}" }
+        val publicNote = java.net.URLEncoder.encode(note, "UTF-8")
+        val path = "$route/change?versionId=$target&rollback=$rollback$query"
+        val file = if (rollback) null else model.publicationFile(visit, target)
+        linkExchange(path, token, file, true, ::active, publicNote)
+        refresh(token)
+        if (active()) message = if (rollback) "Previous version restored." else "Selected links updated."
+    }
+    TextButton(enabled = !busy, onClick = { run { refresh(it) } }) { Text("Load live update and rollback options") }
+    if (busy) StatusMessage("Contacting CareerSync…")
+    message?.let { StatusMessage(it) }
+    links?.let { available ->
+        if (available.isEmpty()) StatusMessage("Create an active permanent link before publishing an update.")
+        if (applicationId == null && available.isNotEmpty()) {
+            Text("Publish ${label(versionId)} to selected links")
+            available.forEach { link ->
+                Row {
+                    Checkbox(link in selected, { checked ->
+                        selected = if (checked) selected + link else selected - link
+                    }, enabled = !busy)
+                    Text((if (link.kind == "general") "General link"
+                        else applicationNames[link.scope] ?: "Application ${link.scope.take(8)}") +
+                        " · ${label(link.version)}")
+                }
+            }
+            OutlinedTextField(note, { note = it.take(300) }, label = { Text("Recruiter-visible note (optional)") })
+            TextButton(enabled = selected.isNotEmpty() && !busy, onClick = { confirm = versionId }) {
+                Text("Publish update")
+            }
+        }
+        available.firstOrNull { applicationId != null || it.kind == "general" }?.takeIf { history.isNotEmpty() }?.let { link ->
+            Text("Currently shared · ${label(link.version)}")
+            if (link.kind == "application") Text("Originally submitted · ${label(link.original)}")
+            Text("Updated ${history.first().getString("changedAt")}")
+            history.forEach { event ->
+                val id = event.getString("versionId")
+                Text("${event.getString("action")} · ${label(id)} · ${event.getString("changedAt")}")
+            }
+            history.map { it.getString("versionId") }.distinct().filter { it != link.version }.forEach { id ->
+                TextButton(enabled = !busy, onClick = { confirm = "rollback:$id" }) { Text("Restore ${label(id)}") }
+            }
+        }
+    }
+    confirm?.let { selection ->
+        val rollback = selection.startsWith("rollback:")
+        val target = selection.removePrefix("rollback:")
+        AlertDialog(onDismissRequest = { confirm = null },
+            title = { Text(if (rollback) "Restore ${label(target)}?" else "Publish ${label(target)}?") },
+            text = { Text(if (rollback) "This link will serve the earlier PDF." else "Update ${selected.size} selected links without changing their URLs.") },
+            confirmButton = { TextButton(onClick = { confirm = null; change(target, rollback) }) { Text("Confirm") } },
+            dismissButton = { TextButton(onClick = { confirm = null }) { Text("Cancel") } })
+    }
+}
+
+private suspend fun linkExchange(path: String, token: String, file: File?, post: Boolean, active: () -> Boolean,
+    publicNote: String? = null) =
+    withContext(Dispatchers.IO) {
+        val base = URI(BuildConfig.BACKEND_URL)
+        check(permitsBackendUrl(base, BuildConfig.DEBUG, Build.VERSION.SDK_INT))
+        if (!active()) throw CancellationException()
+        val connection = base.resolve(path).toURL().openConnection() as HttpURLConnection
+        try {
+            connection.requestMethod = if (post) "POST" else "GET"
+            connection.instanceFollowRedirects = false
+            connection.connectTimeout = 8000
+            connection.readTimeout = 65000
+            connection.setRequestProperty("Authorization", "Bearer $token")
+            if (publicNote != null) connection.setRequestProperty("X-Publication-Note", publicNote)
+            if (file != null) {
+                val length = file.length()
+                if (length !in 1..MAX_PUBLICATION_BYTES) throw PublicationFailure(413)
+                connection.doOutput = true
+                connection.setRequestProperty("Content-Type", "application/pdf")
+                connection.setFixedLengthStreamingMode(length)
+                file.inputStream().use { input ->
+                    connection.outputStream.use { output ->
+                        val buffer = ByteArray(64 * 1024)
+                        while (true) {
+                            currentCoroutineContext().ensureActive()
+                            if (!active()) throw CancellationException()
+                            val count = input.read(buffer)
+                            if (count < 0) break
+                            output.write(buffer, 0, count)
+                        }
+                    }
+                }
+            }
+            val status = connection.responseCode
+            if (status !in 200..299) throw PublicationFailure(status)
+            if (status == 204) "" else connection.inputStream.bufferedReader().use { it.readText() }
+        } finally { connection.disconnect() }
+    }
 
 private class PublicationApi(private val applicationId: String?, private val resumeId: String) {
     suspend fun request(method: String, token: String, versionId: String, file: File?, active: () -> Boolean): CloudLink? =

@@ -10,6 +10,8 @@ import org.springframework.http.MediaType
 import org.springframework.http.ResponseEntity
 import org.springframework.web.bind.annotation.*
 import org.springframework.web.server.ResponseStatusException
+import org.springframework.web.util.HtmlUtils
+import org.springframework.core.io.ClassPathResource
 
 @RestController
 internal class PublicationController(private val publications: PublicationService, private val accounts: AccountIdentityService) {
@@ -33,22 +35,90 @@ internal class PublicationController(private val publications: PublicationServic
     fun revoke(@PathVariable kind: String, @PathVariable scope: UUID, principal: Principal) =
         publications.revoke(owner(principal), kind, scope)
 
+    @GetMapping("/api/publications/resume/{resume}/links")
+    fun links(@PathVariable resume: UUID, principal: Principal) =
+        ResponseEntity.ok().header("Cache-Control", "no-store").body(publications.links(owner(principal), resume))
+
+    @GetMapping("/api/publications/{kind}/{scope}/history")
+    fun history(@PathVariable kind: String, @PathVariable scope: UUID, principal: Principal) =
+        ResponseEntity.ok().header("Cache-Control", "no-store").body(publications.history(owner(principal), kind, scope))
+
+    @PostMapping("/api/publications/resume/{resume}/change")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    fun change(@PathVariable resume: UUID, @RequestParam versionId: UUID, @RequestParam target: List<String>,
+        @RequestHeader(name = "X-Publication-Note", required = false) note: String?,
+        @RequestParam(defaultValue = "false") rollback: Boolean,
+        principal: Principal, request: HttpServletRequest) {
+        val targets = target.map {
+            val parts = it.split(':')
+            if (parts.size != 3) reject(HttpStatus.BAD_REQUEST)
+            try { LinkTarget(parts[0], UUID.fromString(parts[1]), UUID.fromString(parts[2])) }
+            catch (_: IllegalArgumentException) { reject(HttpStatus.BAD_REQUEST) }
+        }
+        if (request.contentLengthLong > publications.limit) reject(HttpStatus.PAYLOAD_TOO_LARGE)
+        val read: (() -> ByteArray)? = when {
+            request.contentType == MediaType.APPLICATION_PDF_VALUE && !rollback ->
+                { { request.inputStream.readNBytes(publications.limit + 1) } }
+            request.contentLengthLong == 0L || (request.contentLengthLong < 0 && request.contentType == null &&
+                request.getHeader("Transfer-Encoding") == null) -> null
+            else -> reject(HttpStatus.UNSUPPORTED_MEDIA_TYPE)
+        }
+        val decodedNote = try { note?.let { java.net.URLDecoder.decode(it, Charsets.UTF_8) } }
+        catch (_: IllegalArgumentException) { reject(HttpStatus.BAD_REQUEST) }
+        publications.change(owner(principal), resume, versionId, targets, decodedNote, rollback, read)
+    }
+
     @GetMapping("/p/{token}")
-    fun view(@PathVariable token: String) = serve(token, "inline")
+    fun view(@PathVariable token: String, request: HttpServletRequest): ResponseEntity<*> {
+        if (request.getHeader("Accept")?.contains("text/html") != true) return serve(token, "inline")
+        if (!token.matches(Regex("[A-Za-z0-9_-]{43}"))) return unavailable(HttpStatus.NOT_FOUND)
+        val state = try { publications.recruiter(token) } catch (error: ResponseStatusException) {
+            return unavailable(if (error.statusCode.value() == 404) HttpStatus.NOT_FOUND else HttpStatus.SERVICE_UNAVAILABLE)
+        } catch (_: org.springframework.dao.DataAccessException) {
+            return unavailable(HttpStatus.SERVICE_UNAVAILABLE)
+        }
+        val original = if (state.original) "<a href=\"$token/original\">Open originally submitted PDF</a>" else ""
+        return page(HttpStatus.OK, template.replace("{{date}}", HtmlUtils.htmlEscape(state.updated))
+            .replace("{{token}}", token).replace("{{original}}", original)
+            .replace("{{note}}", HtmlUtils.htmlEscape(state.note.orEmpty())))
+    }
+
+    @GetMapping("/p/{token}/pdf")
+    fun pdf(@PathVariable token: String) = serve(token, "inline")
+
+    @GetMapping("/p/{token}/original")
+    fun original(@PathVariable token: String) = serve(token, "inline", true)
 
     @GetMapping("/p/{token}/download")
     fun download(@PathVariable token: String) = serve(token, "attachment")
 
-    private fun serve(token: String, disposition: String): ResponseEntity<InputStreamResource> {
-        val pdf = publications.open(token)
+    private fun serve(token: String, disposition: String, original: Boolean = false): ResponseEntity<InputStreamResource> {
+        val pdf = publications.open(token, original)
         return ResponseEntity.ok().contentType(MediaType.APPLICATION_PDF).contentLength(pdf.length.toLong())
             .header("Content-Disposition", "$disposition; filename=\"resume.pdf\"")
             .header("Cache-Control", "private, no-store")
             .header("Referrer-Policy", "no-referrer")
             .header("X-Content-Type-Options", "nosniff")
+            .header("X-Frame-Options", "SAMEORIGIN")
             .header("X-Robots-Tag", "noindex, nofollow, noarchive")
             .body(InputStreamResource(pdf.stream))
     }
+
+    private val template by lazy {
+        ClassPathResource("recruiter/resume.html").inputStream.bufferedReader().use { it.readText() }
+    }
+
+    private fun unavailable(status: HttpStatus) = page(status,
+        "<!doctype html><html lang=\"en\"><meta charset=\"utf-8\"><title>CareerSync</title><main><h1>" +
+            (if (status == HttpStatus.NOT_FOUND) "Resume link unavailable" else "Resume temporarily unavailable") +
+            "</h1><p>Contact the sender or try again later.</p></main></html>")
+
+    private fun page(status: HttpStatus, html: String) = ResponseEntity.status(status)
+        .contentType(MediaType("text", "html", Charsets.UTF_8))
+        .header("Cache-Control", "private, no-store").header("Referrer-Policy", "no-referrer")
+        .header("Vary", "Accept").header("X-Robots-Tag", "noindex, nofollow, noarchive")
+        .header("Content-Security-Policy", "default-src 'none'; style-src 'unsafe-inline'; frame-src 'self'; frame-ancestors 'none'; base-uri 'none'")
+        .body(html)
 
     @ExceptionHandler(ResponseStatusException::class)
     fun rejected(error: ResponseStatusException) =

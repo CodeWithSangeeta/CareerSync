@@ -24,7 +24,9 @@ The latest local version is derived from the resume history. The tracker opens t
 
 Spring Boot accepts a specific PDF after an explicit publish action by a verified account. Flyway V3 separates immutable published versions from their link mappings. Durable pending reservations allow retries after interrupted S3 operations. The storage adapter keeps the Supabase bucket private. Private job records, job descriptions, notes, and unpublished resume versions stay on the device.
 
-A browser can open the opaque link directly. Spring Boot resolves the active mapping and streams the PDF, and revoked links return 404. Public HTTPS origins are configurable and recruiter website polish is deferred. [Publishing and permanent link design](cloud-publishing.md)
+A browser can open the opaque link directly. Spring Boot resolves the active mapping and streams the PDF, and revoked links return 404. Public HTTPS origins are configurable. [Publishing and permanent link design](cloud-publishing.md)
+
+Flyway V4 adds append-only publication history and seeds a baseline event for each existing link at migration time. An owner-scoped transaction validates the expected versions of the selected links, stores or reuses the immutable PDF, and updates the selected mappings and history together. The browser template is packaged from `web/`. It escapes public notes and links only to same-origin PDF endpoints.
 
 ## PostgreSQL foundation
 

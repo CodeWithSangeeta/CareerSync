@@ -28,6 +28,8 @@ class ApiSecurity {
         val health = PathPatternRequestMatcher.withDefaults().matcher(HttpMethod.GET, "/api/health")
         val publicPdf = PathPatternRequestMatcher.withDefaults().matcher(HttpMethod.GET, "/p/{token}")
         val publicDownload = PathPatternRequestMatcher.withDefaults().matcher(HttpMethod.GET, "/p/{token}/download")
+        val publicInline = PathPatternRequestMatcher.withDefaults().matcher(HttpMethod.GET, "/p/{token}/pdf")
+        val publicOriginal = PathPatternRequestMatcher.withDefaults().matcher(HttpMethod.GET, "/p/{token}/original")
         val bearer = DefaultBearerTokenResolver()
         val entryPoint = AuthenticationEntryPoint { _, response, error ->
             val unavailable = error is AuthenticationServiceException
@@ -47,12 +49,12 @@ class ApiSecurity {
             .exceptionHandling { it.authenticationEntryPoint(entryPoint) }
             .authorizeHttpRequests {
                 it.dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
-                    .requestMatchers(health, publicPdf, publicDownload).permitAll()
+                    .requestMatchers(health, publicPdf, publicDownload, publicInline, publicOriginal).permitAll()
                     .anyRequest().authenticated()
             }
             .oauth2ResourceServer { resource ->
                 resource.bearerTokenResolver { request ->
-                    if (health.matches(request) || publicPdf.matches(request) || publicDownload.matches(request)) null
+                    if (listOf(health, publicPdf, publicDownload, publicInline, publicOriginal).any { it.matches(request) }) null
                     else bearer.resolve(request)
                 }
                 resource.authenticationEntryPoint(entryPoint)

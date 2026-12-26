@@ -104,10 +104,12 @@ class BackendIntegrationTest {
             val appRoute = "/api/publications/application/$app"
             val query = "?resumeId=$resume&versionId=$version"
             val original = syntheticPdf()
-            fun call(method: String, path: String, user: String? = null, pdf: ByteArray? = null): HttpResponse<ByteArray> {
+            fun call(method: String, path: String, user: String? = null, pdf: ByteArray? = null,
+                headers: Map<String, String> = emptyMap()): HttpResponse<ByteArray> {
                 val request = HttpRequest.newBuilder(URI("http://127.0.0.1:$port$path")).timeout(Duration.ofSeconds(20))
                 if (user != null) request.header("Authorization", "Bearer $user")
                 if (pdf != null) request.header("Content-Type", "application/pdf")
+                headers.forEach { (name, value) -> request.header(name, value) }
                 request.method(method, if (pdf == null) HttpRequest.BodyPublishers.noBody() else HttpRequest.BodyPublishers.ofByteArray(pdf))
                 return http.send(request.build(), HttpResponse.BodyHandlers.ofByteArray())
             }
@@ -142,9 +144,40 @@ class BackendIntegrationTest {
                 org.junit.Assert.assertArrayEquals(original, response.body())
                 assertTrue(response.headers().firstValue("Cache-Control").orElse("").contains("no-store"))
             }
+            val newer = UUID.randomUUID()
+            val update = "/api/publications/resume/$resume/change?versionId=$newer"
+            val generalTarget = "general:$resume:$version"
+            val appTarget = "application:$app:$version"
+            assertEquals(404, call("POST", "$update&target=$generalTarget", "stranger", changed).statusCode())
+            store.failUpload = true
+            assertEquals(503, call("POST", "$update&target=$generalTarget", "publisher", changed).statusCode())
+            org.junit.Assert.assertArrayEquals(original, call("GET", general).body())
+            store.failUpload = false
+            assertEquals(204, call("POST", "$update&target=$generalTarget", "publisher", changed).statusCode())
+            org.junit.Assert.assertArrayEquals(changed, call("GET", general).body())
+            org.junit.Assert.assertArrayEquals(original, call("GET", submitted).body())
+            val both = "$update&target=$generalTarget&target=$appTarget"
+            assertEquals(204, call("POST", both, "publisher", headers = mapOf("X-Publication-Note" to "%3Cscript%3E")).statusCode())
+            assertEquals(204, call("POST", both, "publisher").statusCode())
+            assertEquals(2, store.objects.size)
+            org.junit.Assert.assertArrayEquals(changed, call("GET", submitted).body())
+            org.junit.Assert.assertArrayEquals(original, call("GET", "$submitted/original").body())
+            val html = call("GET", submitted, headers = mapOf("Accept" to "text/html"))
+            assertEquals(200, html.statusCode())
+            assertTrue(html.body().decodeToString().contains("&lt;script&gt;"))
+            assertFalse(html.body().decodeToString().contains("<script>"))
+            val rollback = "/api/publications/resume/$resume/change?versionId=$version&rollback=true&target=application:$app:$newer"
+            assertEquals(404, call("POST", rollback, "stranger").statusCode())
+            assertEquals(204, call("POST", rollback, "publisher").statusCode())
+            org.junit.Assert.assertArrayEquals(original, call("GET", submitted).body())
+            org.junit.Assert.assertArrayEquals(changed, call("GET", general).body())
+            assertTrue(call("GET", "$appRoute/history", "publisher").body().decodeToString().contains("rollback"))
             assertEquals(204, call("DELETE", route, "publisher").statusCode())
             assertEquals(404, call("GET", general).statusCode())
             assertEquals(200, call("GET", submitted).statusCode())
+            assertEquals(204, call("DELETE", appRoute, "publisher").statusCode())
+            assertEquals(404, call("GET", "$submitted/original").statusCode())
+            assertEquals(404, call("GET", submitted, headers = mapOf("Accept" to "text/html")).statusCode())
         }
     }
 
@@ -261,6 +294,7 @@ class BackendIntegrationTest {
                 }
                 assertEquals(1, config.target("2").load().migrate().migrationsExecuted)
                 assertEquals(1, config.target("3").load().migrate().migrationsExecuted)
+                assertEquals(1, config.target("4").load().migrate().migrationsExecuted)
                 connection.createStatement().executeQuery(
                     "SELECT id, firebase_uid FROM careersync.account_identity",
                 ).use { rows ->

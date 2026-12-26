@@ -180,7 +180,11 @@ internal fun CareerNavigation(
                                 val state by details.state.collectAsStateWithLifecycle()
                                 ResumeDetailsScreen(
                                     state.takeIf { it.visit === visit } ?: ResumeDetailState(), visit, details,
-                                    cloud = { versionId -> CloudPublication(session, visit, details, versionId) },
+                                    cloud = { versionId ->
+                                        val applicationNames = jobState?.value?.takeIf { it.scope == scope }?.rows.orEmpty()
+                                            .associate { it.job.applicationId to "${it.job.fields.company} · ${it.job.fields.title}" }
+                                        CloudPublication(session, visit, details, versionId, applicationNames = applicationNames)
+                                    },
                                     back = { navigation.popBackStack() },
                                     add = {
                                         if (details.beginVersion(visit)) {

@@ -8,4 +8,4 @@
 - **Day 6 completed** local PDF preview, immutable versions, resume metadata editing, sharing and export. The owner confirmed the preview fix. Manual in-place upgrade against the existing Day 5 library remains unverified. [Day 6 evidence](../evidence/day-06/README.md)
 - **Day 7 completed** the local job tracker, exact submitted-version records, status history, archive and reactive dashboard counts. Automated verification passed, and the owner reported 50 manual checks passed, including the in-place Day 6 upgrade. [Day 7 evidence](../evidence/day-07/README.md)
 - **Days 8–9 completed** explicit publishing, private storage, general and application-specific links, and anonymous browser viewing. The owner confirmed the manual device checklist passed. External public HTTPS deployment remains pending. [Publishing and device checks](cloud-publishing.md)
-- **Later, sequencing provisional**. Add selective updates, rollback, retention controls, and recruiter browser polish.
+- **Days 10–11** add selective updates, rollback, publication history and a responsive recruiter browser page. External HTTPS deployment and retention controls remain future work.

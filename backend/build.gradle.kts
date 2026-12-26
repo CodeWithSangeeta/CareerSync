@@ -40,3 +40,7 @@ tasks.test {
     inputs.property("storageSmoke", storageSmoke)
     outputs.upToDateWhen { storageSmoke.get() != "true" }
 }
+
+tasks.processResources {
+    from("../web/resume.html") { into("recruiter") }
+}
