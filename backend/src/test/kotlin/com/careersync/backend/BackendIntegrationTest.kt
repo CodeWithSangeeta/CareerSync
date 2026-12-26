@@ -219,6 +219,50 @@ class BackendIntegrationTest {
     }
 
     @Test
+    fun competingUpdatesAllowOnlyOneWinnerForTheSameExpectedVersion() {
+        startBackend(WebApplicationType.SERVLET).use { context ->
+            val port = checkNotNull((context as ServletWebServerApplicationContext).webServer).port
+            val http = HttpClient.newHttpClient()
+            val resume = UUID.randomUUID()
+            val original = UUID.randomUUID()
+            val pdf = syntheticPdf()
+            fun post(path: String, body: ByteArray? = null): HttpResponse<String> {
+                val request = HttpRequest.newBuilder(URI("http://127.0.0.1:$port$path"))
+                    .timeout(Duration.ofSeconds(20))
+                    .header("Authorization", "Bearer publisher")
+                if (body != null) request.header("Content-Type", "application/pdf")
+                return http.send(
+                    request.POST(body?.let { HttpRequest.BodyPublishers.ofByteArray(it) }
+                        ?: HttpRequest.BodyPublishers.noBody()).build(),
+                    HttpResponse.BodyHandlers.ofString(),
+                )
+            }
+            post("/api/me")
+            val route = "/api/publications/general/$resume"
+            assertEquals(200, post("$route?resumeId=$resume&versionId=$original", pdf).statusCode())
+            val barrier = java.util.concurrent.CyclicBarrier(2)
+            val updates = List(2) {
+                val version = UUID.randomUUID()
+                CompletableFuture.supplyAsync {
+                    barrier.await(10, TimeUnit.SECONDS)
+                    val path = "/api/publications/resume/$resume/change?versionId=$version&target=general:$resume:$original"
+                    version to post(path, pdf).statusCode()
+                }
+            }.map { it.get(30, TimeUnit.SECONDS) }
+            assertEquals(listOf(204, 409), updates.map { it.second }.sorted())
+            val winner = updates.single { it.second == 204 }.first
+            val jdbc = context.getBean(JdbcTemplate::class.java)
+            assertEquals(winner, jdbc.queryForObject(
+                "SELECT current_version_id FROM careersync.resume_link WHERE scope_id=?", UUID::class.java, resume,
+            ))
+            assertEquals(1, jdbc.queryForObject(
+                "SELECT count(*) FROM careersync.publication_event WHERE scope_id=? AND action='update'",
+                Int::class.java, resume,
+            ))
+        }
+    }
+
+    @Test
     fun healthReturnsSuccessWithExpectedJson() {
         startBackend(WebApplicationType.SERVLET).use { context ->
             val server = checkNotNull((context as ServletWebServerApplicationContext).webServer)

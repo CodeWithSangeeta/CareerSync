@@ -18,6 +18,7 @@ Days 1–4 were audited on 2026-12-10. Day 5 was finalized on 2026-12-16 (Asia/C
 | [9 · Permanent links](day-09/README.md) | Five backend integration tests and 19 Android JVM tests passed. Debug and instrumentation APKs built. The owner confirmed all device checklist cases passed. External public HTTPS deployment and on-device instrumentation remain open. | Implementation `ef919f2` |
 | [10 · Selective publication updates](day-10/README.md) | Owner confirmed selective updates, stable URLs, rollback and persistence. Initial checklist recorded 45/53. Dedicated concurrency testing remains open. | Working tree |
 | [11 · Recruiter page](day-11/README.md) | Owner confirmed local anonymous access, latest and original PDFs and revocation. Mobile fallback retest, desktop walkthrough and external HTTPS remain open. | Working tree |
+| [13 · HTTPS readiness](day-13/README.md) | Backend and Android builds, six integration tests and two configuration tests passed. Runtime image built from the JAR. Full Docker build and public smoke tests remain open. | Working tree |
 
 [Planning and implementation prompt excerpts](prompts.md) preserve selected verbatim messages. The daily pages distinguish Codex-observed results from owner reports and pending checks.
 
