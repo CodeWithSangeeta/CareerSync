@@ -48,7 +48,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge(
             statusBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT),
-            navigationBarStyle = SystemBarStyle.dark(android.graphics.Color.rgb(16, 24, 39)),
+            navigationBarStyle = SystemBarStyle.dark(android.graphics.Color.rgb(11, 21, 27)),
         )
         val startup = workspace.startup
         resumes.observeSession(session.state)

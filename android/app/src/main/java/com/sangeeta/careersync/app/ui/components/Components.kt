@@ -1,6 +1,16 @@
 package com.sangeeta.careersync.app.ui.components
 
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.Canvas
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.PlainTooltip
+import androidx.compose.material3.TooltipBox
+import androidx.compose.material3.TooltipDefaults
+import androidx.compose.material3.rememberTooltipState
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -41,7 +51,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.sangeeta.careersync.app.ui.theme.Space
 
-internal enum class Glyph { Home, Resume, Applications, Profile, Link }
+internal enum class Glyph { Home, Resume, Applications, Profile, Link, Copy, Share, Preview, Download, Edit, Back, Plus, Minus, Refresh }
 
 @Composable
 internal fun LineIcon(glyph: Glyph, size: Dp = 24.dp) {
@@ -83,6 +93,42 @@ internal fun LineIcon(glyph: Glyph, size: Dp = 24.dp) {
                 drawCircle(color, this.size.width / 6, point(12f, 8f), style = stroke)
                 outline(4f, 21f, 5f, 17f, 8f, 15f, 16f, 15f, 19f, 17f, 20f, 21f)
             }
+            Glyph.Copy -> {
+                outline(8f, 8f, 20f, 8f, 20f, 21f, 8f, 21f, 8f, 8f)
+                outline(4f, 16f, 4f, 3f, 16f, 3f)
+            }
+            Glyph.Share -> {
+                line(7f, 11f, 16f, 6f)
+                line(7f, 13f, 16f, 18f)
+                for (center in listOf(point(5f, 12f), point(18f, 5f), point(18f, 19f))) {
+                    drawCircle(color, this.size.width / 9, center, style = stroke)
+                }
+            }
+            Glyph.Preview -> {
+                outline(2f, 12f, 6f, 7f, 12f, 5f, 18f, 7f, 22f, 12f, 18f, 17f, 12f, 19f, 6f, 17f, 2f, 12f)
+                drawCircle(color, this.size.width / 7, point(12f, 12f), style = stroke)
+            }
+            Glyph.Download -> {
+                line(12f, 3f, 12f, 15f)
+                outline(7f, 10f, 12f, 15f, 17f, 10f)
+                outline(4f, 16f, 4f, 21f, 20f, 21f, 20f, 16f)
+            }
+            Glyph.Edit -> {
+                outline(3f, 21f, 4f, 15f, 17f, 2f, 22f, 7f, 9f, 20f, 3f, 21f)
+                line(14f, 5f, 19f, 10f)
+            }
+            Glyph.Back -> {
+                outline(11f, 4f, 3f, 12f, 11f, 20f)
+                line(3f, 12f, 21f, 12f)
+            }
+            Glyph.Plus, Glyph.Minus -> {
+                line(4f, 12f, 20f, 12f)
+                if (glyph == Glyph.Plus) line(12f, 4f, 12f, 20f)
+            }
+            Glyph.Refresh -> {
+                drawArc(color, -45f, 300f, false, point(4f, 4f), Size(this.size.width * 2 / 3, this.size.height * 2 / 3), style = stroke)
+                outline(18f, 2f, 18f, 7f, 13f, 7f)
+            }
             Glyph.Link -> {
                 outline(11f, 8f, 15f, 4f, 19f, 4f, 21f, 7f, 20f, 11f, 16f, 15f)
                 outline(13f, 16f, 9f, 20f, 5f, 20f, 3f, 17f, 4f, 13f, 8f, 9f)
@@ -92,12 +138,28 @@ internal fun LineIcon(glyph: Glyph, size: Dp = 24.dp) {
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun IconAction(glyph: Glyph, label: String, enabled: Boolean = true, onClick: () -> Unit) {
+    TooltipBox(
+        positionProvider = TooltipDefaults.rememberPlainTooltipPositionProvider(),
+        tooltip = { PlainTooltip { Text(label) } },
+        state = rememberTooltipState(),
+    ) {
+        IconButton(
+            onClick = onClick, enabled = enabled,
+            modifier = Modifier.size(48.dp).semantics { contentDescription = label },
+            colors = IconButtonDefaults.iconButtonColors(contentColor = MaterialTheme.colorScheme.primary),
+        ) { LineIcon(glyph) }
+    }
+}
+
 @Composable
 internal fun ScreenColumn(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
     Box(modifier.fillMaxSize().imePadding(), contentAlignment = Alignment.TopCenter) {
         Column(
             Modifier.widthIn(max = Space.maxContent).fillMaxWidth()
-                .verticalScroll(rememberScrollState()).padding(horizontal = Space.large, vertical = Space.section),
+                .verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = Space.large),
             verticalArrangement = Arrangement.spacedBy(Space.medium), content = content,
         )
     }
@@ -116,7 +178,7 @@ internal fun Panel(modifier: Modifier = Modifier, content: @Composable ColumnSco
         modifier.fillMaxWidth().border(1.dp, MaterialTheme.colorScheme.outlineVariant, MaterialTheme.shapes.large),
         shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surface,
     ) {
-        Column(Modifier.padding(Space.large), verticalArrangement = Arrangement.spacedBy(Space.small), content = content)
+        Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(Space.small), content = content)
     }
 }
 
@@ -137,9 +199,53 @@ internal fun FeaturePanel(glyph: Glyph, content: @Composable ColumnScope.() -> U
             }
         }
         Column(Modifier.padding(Space.large), verticalArrangement = Arrangement.spacedBy(Space.medium)) {
-            IconTile(glyph)
+            if (glyph == Glyph.Resume) DocumentStack() else IconTile(glyph)
             content()
         }
+    }
+}
+
+@Composable
+private fun DocumentStack() {
+    val colors = MaterialTheme.colorScheme
+    Canvas(Modifier.size(96.dp, 80.dp)) {
+        val unit = size.width / 96f
+        val sheet = Size(50 * unit, 62 * unit)
+        val corner = CornerRadius(6 * unit)
+        for (layer in 0..2) {
+            val origin = Offset((12 + layer * 9) * unit, (10 - layer * 2) * unit)
+            rotate((layer - 1) * 12f, origin + Offset(sheet.width / 2, sheet.height / 2)) {
+                drawRoundRect(colors.background.copy(alpha = .3f), origin + Offset(0f, 4 * unit), sheet, corner)
+                val paper = when (layer) {
+                    0 -> colors.outline
+                    1 -> colors.primary
+                    else -> colors.onPrimaryContainer
+                }
+                drawRoundRect(paper, origin, sheet, corner)
+                if (layer == 2) {
+                    drawCircle(colors.primaryContainer, 6 * unit, origin + Offset(13 * unit, 14 * unit))
+                    for (line in 0..3) {
+                        val start = origin + Offset(8 * unit, (28 + line * 7) * unit)
+                        val length = if (line == 3) 21 else 34
+                        drawLine(colors.primaryContainer, start, start + Offset(length * unit, 0f),
+                            2 * unit, StrokeCap.Round)
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+internal fun StatusBadge(label: String, highlighted: Boolean = true) {
+    val colors = MaterialTheme.colorScheme
+    val background = animateColorAsState(
+        if (highlighted) colors.primaryContainer else colors.surfaceVariant, label = "Status background",
+    )
+    Surface(shape = MaterialTheme.shapes.small, color = background.value,
+        contentColor = if (highlighted) colors.onPrimaryContainer else colors.onSurfaceVariant) {
+        Text(label, style = MaterialTheme.typography.labelLarge,
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp))
     }
 }
 

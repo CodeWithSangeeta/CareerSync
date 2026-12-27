@@ -19,6 +19,7 @@ Days 1–4 were audited on 2026-12-10. Day 5 was finalized on 2026-12-16 (Asia/C
 | [10 · Selective publication updates](day-10/README.md) | Owner confirmed selective updates, stable URLs, rollback and persistence. Initial checklist recorded 45/53. Day 13 added a concurrent-update regression test. | Working tree |
 | [11 · Recruiter page](day-11/README.md) | Owner confirmed local anonymous access, latest and original PDFs and revocation. Desktop walkthrough remains unverified. | Working tree |
 | [13 · HTTPS readiness](day-13/README.md) | Owner deployed the TLS fix. Public health 200 and unauthenticated 401 independently verified. Signed Android demo and 20 JVM tests passed. The owner passed all 11 manual production checks after correcting the public origin and redeploying. | eaf8f09 and working tree |
+| [14 · Android visual refinement](day-14/README.md) | Final compact controls passed 20 JVM and 16 instrumentation tests in a single device run. Release lint had zero errors. Installed HTTPS APK hash matched. Manual production checks pending. | Working tree |
 
 [Planning and implementation prompt excerpts](prompts.md) preserve selected verbatim messages. The daily pages distinguish Codex-observed results from owner reports and pending checks.
 

@@ -10,6 +10,19 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.background
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Button
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import com.sangeeta.careersync.app.ui.components.Glyph
+import com.sangeeta.careersync.app.ui.components.IconAction
+import com.sangeeta.careersync.app.ui.components.StatusBadge
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.*
@@ -51,7 +64,7 @@ internal fun CloudPublication(
     val allowed = auth.accountScope == visit.owner && auth.backend is BackendStatus.Verified
     val label = if (applicationId == null) "General permanent link" else "Application permanent link"
     var expanded by remember(visit, versionId, applicationId, allowed) { mutableStateOf(false) }
-    TextButton(enabled = allowed, onClick = { expanded = !expanded }) {
+    OutlinedButton(modifier = Modifier.fillMaxWidth(), enabled = allowed, onClick = { expanded = !expanded }) {
         Text(if (expanded) "Hide link options" else label)
     }
     if (!allowed) {
@@ -106,39 +119,43 @@ private fun PublicationActions(session: SessionViewModel, visit: ResumeVisit, mo
     if (busy) StatusMessage("Contacting CareerSync…")
     error?.let {
         StatusMessage(it, error = true)
-        TextButton(onClick = { action("GET") }, enabled = !busy) { Text("Refresh publication status") }
+        IconAction(Glyph.Refresh, "Refresh publication status", !busy) { action("GET") }
     }
     val current = link
     if (applicationId == null || (current != null && !current.revoked)) {
         UpdateLinks(session, visit, model, versionId, applicationId, applicationNames)
     }
     if (current == null) {
-        TextButton(onClick = { confirmation = "POST" }, enabled = loaded && !busy && error == null) {
-            Text("Publish PDF and generate permanent link")
+        Button(modifier = Modifier.fillMaxWidth(), onClick = { confirmation = "POST" }, enabled = loaded && !busy && error == null) {
+            Text("Publish PDF and create permanent link")
         }
     }
     if (current?.revoked == true) StatusMessage("Link revoked.")
     current?.url?.let { url ->
-        StatusMessage("Add this permanent link to your resume or share it alongside your PDF. Recruiters can open the latest version without signing in.")
-        StatusMessage(if (current.version == versionId) "Link is active." else "Link is active for another version.")
-        TextButton(enabled = !busy, onClick = {
-            if (active()) {
-                val clip = ClipData.newPlainText("CareerSync resume link", url)
-                if (Build.VERSION.SDK_INT >= 24) clip.description.extras = PersistableBundle().apply {
-                    putBoolean("android.content.extra.IS_SENSITIVE", true)
+        StatusMessage("Share this link with your PDF. Recruiters can view the latest shared version without signing in.")
+        StatusBadge(if (current.version == versionId) "Sharing this version" else "Sharing another version")
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            IconAction(Glyph.Copy, "Copy link", !busy) {
+                if (active()) {
+                    val clip = ClipData.newPlainText("CareerSync resume link", url)
+                    if (Build.VERSION.SDK_INT >= 24) clip.description.extras = PersistableBundle().apply {
+                        putBoolean("android.content.extra.IS_SENSITIVE", true)
+                    }
+                    (context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager).setPrimaryClip(clip)
                 }
-                (context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager).setPrimaryClip(clip)
             }
-        }) { Text("Copy link") }
-        TextButton(enabled = !busy, onClick = {
-            if (active()) runCatching {
-                context.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).apply {
-                    type = "text/plain"
-                    putExtra(Intent.EXTRA_TEXT, url)
-                }, null))
+            IconAction(Glyph.Share, "Share link", !busy) {
+                if (active()) runCatching {
+                    context.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).apply {
+                        type = "text/plain"
+                        putExtra(Intent.EXTRA_TEXT, url)
+                    }, null))
+                }
             }
-        }) { Text("Share link") }
-        TextButton(onClick = { confirmation = "DELETE" }, enabled = !busy) { Text("Revoke link") }
+            TextButton(onClick = { confirmation = "DELETE" }, enabled = !busy) {
+                Text("Revoke link", color = if (busy) MaterialTheme.colorScheme.outline else MaterialTheme.colorScheme.error)
+            }
+        }
     }
 
     confirmation?.let { operation ->
@@ -210,15 +227,18 @@ private fun UpdateLinks(session: SessionViewModel, visit: ResumeVisit, model: Re
         refresh(token)
         if (active()) message = if (rollback) "Previous version restored." else "Selected links updated."
     }
-    TextButton(enabled = !busy, onClick = { run { refresh(it) } }) { Text("Load live update and rollback options") }
+    TextButton(enabled = !busy, onClick = { run { refresh(it) } }) { Text("Manage live resume") }
     if (busy) StatusMessage("Contacting CareerSync…")
     message?.let { StatusMessage(it) }
     links?.let { available ->
         if (available.isEmpty()) StatusMessage("Create an active permanent link before publishing an update.")
         if (applicationId == null && available.isNotEmpty()) {
-            Text("Publish ${label(versionId)} to selected links")
+            Text("Publish ${label(versionId)} to selected links", style = MaterialTheme.typography.titleMedium)
             available.forEach { link ->
-                Row {
+                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()
+                    .background(if (link in selected) MaterialTheme.colorScheme.primaryContainer
+                        else MaterialTheme.colorScheme.surfaceVariant, MaterialTheme.shapes.small)
+                    .padding(4.dp)) {
                     Checkbox(link in selected, { checked ->
                         selected = if (checked) selected + link else selected - link
                     }, enabled = !busy)
@@ -227,21 +247,30 @@ private fun UpdateLinks(session: SessionViewModel, visit: ResumeVisit, model: Re
                         " · ${label(link.version)}")
                 }
             }
-            OutlinedTextField(note, { note = it.take(300) }, label = { Text("Recruiter-visible note (optional)") })
-            TextButton(enabled = selected.isNotEmpty() && !busy, onClick = { confirm = versionId }) {
+            OutlinedTextField(note, { note = it.take(300) }, Modifier.fillMaxWidth(), label = { Text("Recruiter-visible note (optional)") })
+            Button(modifier = Modifier.fillMaxWidth(), enabled = selected.isNotEmpty() && !busy, onClick = { confirm = versionId }) {
                 Text("Publish update")
             }
         }
         available.firstOrNull { applicationId != null || it.kind == "general" }?.takeIf { history.isNotEmpty() }?.let { link ->
-            Text("Currently shared · ${label(link.version)}")
+            StatusBadge("Currently shared · ${label(link.version)}")
             if (link.kind == "application") Text("Originally submitted · ${label(link.original)}")
-            Text("Updated ${history.first().getString("changedAt")}")
+            Text("Publication history", style = MaterialTheme.typography.titleMedium)
             history.forEach { event ->
                 val id = event.getString("versionId")
-                Text("${event.getString("action")} · ${label(id)} · ${event.getString("changedAt")}")
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text("●", color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(end = 12.dp))
+                    Column {
+                        Text("${event.getString("action").replaceFirstChar { it.uppercase() }} · ${label(id)}",
+                            style = MaterialTheme.typography.titleMedium)
+                        val timestamp = event.getString("changedAt")
+                        Text(timestamp.replace('T', ' '), style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
             }
             history.map { it.getString("versionId") }.distinct().filter { it != link.version }.forEach { id ->
-                TextButton(enabled = !busy, onClick = { confirm = "rollback:$id" }) { Text("Restore ${label(id)}") }
+                TextButton(enabled = !busy, onClick = { confirm = "rollback:$id" }) { Text("Roll back to ${label(id)}") }
             }
         }
     }

@@ -22,20 +22,20 @@ internal object Space {
 }
 
 private val palette = darkColorScheme(
-    background = Color(0xFF101827),
+    background = Color(0xFF0B151B),
     onBackground = Color(0xFFF4F7FA),
-    surface = Color(0xFF1C2838),
-    surfaceVariant = Color(0xFF233347),
+    surface = Color(0xFF14242C),
+    surfaceVariant = Color(0xFF20353D),
     onSurface = Color(0xFFF4F7FA),
-    onSurfaceVariant = Color(0xFFB7C6D5),
-    primary = Color(0xFFA9E5D1),
+    onSurfaceVariant = Color(0xFFB4C7CE),
+    primary = Color(0xFF78E0C0),
     onPrimary = Color(0xFF102A23),
-    primaryContainer = Color(0xFF24473E),
-    onPrimaryContainer = Color(0xFFC3F7E4),
-    secondaryContainer = Color(0xFF24473E),
+    primaryContainer = Color(0xFF204B43),
+    onPrimaryContainer = Color(0xFFD6F8EB),
+    secondaryContainer = Color(0xFF204B43),
     onSecondaryContainer = Color(0xFFC3F7E4),
     outline = Color(0xFF74879A),
-    outlineVariant = Color(0xFF40546A),
+    outlineVariant = Color(0xFF30474F),
     error = Color(0xFFFFB6AF),
 )
 
@@ -45,9 +45,9 @@ private fun type(size: Int, height: Int, weight: FontWeight, tracking: Float = 0
 )
 
 private val typography = Typography(
-    displaySmall = type(36, 42, FontWeight.SemiBold, -1.1f),
+    displaySmall = type(32, 39, FontWeight.SemiBold, -1.1f),
     headlineMedium = type(28, 35, FontWeight.SemiBold, -.6f),
-    titleLarge = type(21, 28, FontWeight.SemiBold),
+    titleLarge = type(22, 29, FontWeight.SemiBold),
     titleMedium = type(16, 23, FontWeight.SemiBold),
     bodyLarge = type(16, 25, FontWeight.Normal),
     bodyMedium = type(14, 21, FontWeight.Normal),

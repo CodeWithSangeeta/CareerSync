@@ -30,8 +30,8 @@ internal fun HomeScreen(profile: LocalProfile, resumeCount: Int?, jobs: JobCount
         ScreenTitle(profile.name.takeIf { it.isNotBlank() }?.let { "Welcome, $it" } ?: "Welcome to CareerSync",
             profile.targetRole.takeIf { it.isNotBlank() }?.let { "Target role: $it" })
         FeaturePanel(Glyph.Resume) {
-            Text("Your resume workspace", style = MaterialTheme.typography.titleLarge)
-            StatusMessage("Import and organize PDFs that stay on this device.")
+            Text("One resume. Always current.", style = MaterialTheme.typography.headlineMedium)
+            StatusMessage("Keep versions private and choose which links to update.")
             PrimaryAction("View resumes", action = openResumes)
         }
         BoxWithConstraints(Modifier.fillMaxWidth()) {
@@ -52,20 +52,13 @@ internal fun HomeScreen(profile: LocalProfile, resumeCount: Int?, jobs: JobCount
             Text("In progress · ${jobs?.inProgress ?: "—"}")
             Text("Newer local resume available · ${jobs?.newer ?: "—"}")
         }
-        Panel {
-            Text("Resume updates", style = MaterialTheme.typography.titleMedium)
-            StatusMessage("No published updates.")
-        }
-        Panel {
-            Text("Recent activity", style = MaterialTheme.typography.titleMedium)
-            StatusMessage("Your workspace activity will appear here.")
-        }
     }
 }
 
 @Composable
 private fun CountPanel(label: String, count: Int?, modifier: Modifier = Modifier) {
     Panel(modifier) {
+        IconTile(if (label == "Resumes") Glyph.Resume else Glyph.Applications)
         Text(count?.toString() ?: "—", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.headlineMedium)
         Text(label, style = MaterialTheme.typography.titleMedium)
     }

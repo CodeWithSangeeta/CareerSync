@@ -79,8 +79,9 @@ internal fun ResumesScreen(
             val dates = remember { DateFormat.getDateInstance(DateFormat.MEDIUM) }
             for (resume in state.items) {
                 Panel(Modifier.clickable { openResume(resume.resumeId) }) {
+                    IconTile(Glyph.Resume)
                     Text(resume.name, style = MaterialTheme.typography.titleLarge)
-                    resume.targetRole?.let { Text(it) }
+                    resume.targetRole?.let { Text(it, color = MaterialTheme.colorScheme.primary) }
                     val size = Formatter.formatFileSize(context, resume.sizeBytes)
                     StatusMessage("${dates.format(Date(resume.createdAt))} · $size")
                 }

@@ -4,6 +4,9 @@ import android.content.Intent
 import android.net.Uri
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -43,10 +46,10 @@ internal fun JobList(state: JobsState, add: () -> Unit, open: (String) -> Unit, 
                 Panel(Modifier.clickable { open(row.job.applicationId) }) {
                     Text(row.job.fields.company, style = MaterialTheme.typography.titleLarge)
                     Text(row.job.fields.title)
-                    Text(statusLabel(row.job.status))
+                    StatusBadge(statusLabel(row.job.status))
                     row.job.appliedDate?.let { Text(it) }
                     row.submittedNumber?.let { Text("Submitted ${row.resumeName} · Version $it") }
-                    if (row.newer) Text("Newer local resume available")
+                    if (row.newer) StatusBadge("Newer local resume available", false)
                 }
             }
         }
@@ -99,14 +102,14 @@ internal fun JobDetails(
     val context = LocalContext.current
     var linkUnavailable by remember { mutableStateOf(false) }
     ScreenColumn {
-        TextButton(onClick = back, enabled = !state.busy) { Text("Back to applications") }
+        IconAction(Glyph.Back, "Back to applications", !state.busy, back)
         state.error?.let { StatusMessage(it, true) }
         if (app == null) {
             StatusMessage(if (state.rows == null) "Loading application…" else "Application unavailable.")
             return@ScreenColumn
         }
         ScreenTitle(app.fields.company, app.fields.title)
-        Text(statusLabel(app.status))
+        StatusBadge(statusLabel(app.status))
         if (app.archivedAt != null) Text("Archived")
         app.appliedDate?.let { Text("Application date · $it") }
         app.fields.location?.let { Text(it) }
@@ -126,16 +129,18 @@ internal fun JobDetails(
             StatusMessage("Application permanent link unavailable because no submitted resume version was recorded.")
             Text("Submission recorded without a known resume.")
         } else {
-            Text("Originally submitted · ${row.resumeName} · Version ${row.submittedNumber}")
+            StatusBadge("Originally submitted · ${row.resumeName} · Version ${row.submittedNumber}", false)
             if (row.newer) Text("Newer local version available · Version ${row.latestNumber}")
             if (visit != null && pdf != null) {
                 val ready = pdfState?.rows?.any { it.version.versionId == submitted.versionId } == true
                 val enabled = ready && pdfState?.busy == false
-                TextButton(enabled = enabled, onClick = { pdf.preview(visit, submitted.versionId) }) { Text("Preview submitted PDF") }
-                TextButton(enabled = enabled, onClick = { pdf.share(visit, submitted.versionId, context::startActivity) }) {
-                    Text("Share submitted PDF")
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    IconAction(Glyph.Preview, "Preview submitted PDF", enabled) { pdf.preview(visit, submitted.versionId) }
+                    IconAction(Glyph.Share, "Share submitted PDF", enabled) {
+                        pdf.share(visit, submitted.versionId, context::startActivity)
+                    }
+                    IconAction(Glyph.Download, "Download submitted PDF", enabled) { download(visit, submitted.versionId) }
                 }
-                TextButton(enabled = enabled, onClick = { download(visit, submitted.versionId) }) { Text("Download submitted PDF") }
                 if (ready) cloud(visit, submitted.versionId)
                 else StatusMessage("Application permanent link requires access to the original submitted PDF.")
                 pdfState?.message?.let { StatusMessage(it, pdfState.failed) }
@@ -161,7 +166,7 @@ internal fun JobDetails(
             TextButton(onClick = { changingStatus = false }, enabled = !state.busy) { Text("Cancel") }
         } else {
             TextButton(onClick = { changingStatus = true }, enabled = !state.busy) { Text("Change status") }
-            TextButton(onClick = { editing = true }, enabled = !state.busy) { Text("Edit application") }
+            IconAction(Glyph.Edit, "Edit application", !state.busy) { editing = true }
             TextButton(onClick = { model.archive(scope, id, app.archivedAt == null) }, enabled = !state.busy) {
                 Text(if (app.archivedAt == null) "Archive application" else "Restore application")
             }

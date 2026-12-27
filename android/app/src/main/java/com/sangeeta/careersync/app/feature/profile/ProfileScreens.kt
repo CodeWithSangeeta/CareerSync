@@ -1,5 +1,6 @@
 package com.sangeeta.careersync.app.feature.profile
 
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.text.KeyboardActions
@@ -17,6 +18,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
@@ -24,6 +26,8 @@ import com.sangeeta.careersync.app.auth.BackendStatus
 import com.sangeeta.careersync.app.data.local.LocalProfile
 import com.sangeeta.careersync.app.ui.components.Glyph
 import com.sangeeta.careersync.app.ui.components.IconTile
+import com.sangeeta.careersync.app.ui.components.StatusBadge
+import com.sangeeta.careersync.app.ui.components.LineIcon
 import com.sangeeta.careersync.app.ui.components.Panel
 import com.sangeeta.careersync.app.ui.components.PrimaryAction
 import com.sangeeta.careersync.app.ui.components.ScreenColumn
@@ -97,7 +101,10 @@ internal fun ProfileScreen(profile: LocalProfile, backend: BackendStatus,
             Text(profile.name.ifBlank { "Your local profile" }, style = MaterialTheme.typography.titleLarge)
             StatusMessage(profile.stage.ifBlank { "Career stage not set" })
             StatusMessage(profile.targetRole.ifBlank { "Target role not set" })
-            TextButton(onClick = edit) { Text("Edit profile") }
+            TextButton(onClick = edit) {
+                LineIcon(Glyph.Edit, 18.dp)
+                Text("Edit profile", modifier = Modifier.padding(start = 8.dp))
+            }
         }
         Panel {
             Text("Account connection", style = MaterialTheme.typography.titleLarge)
@@ -110,9 +117,13 @@ internal fun ProfileScreen(profile: LocalProfile, backend: BackendStatus,
                 BackendStatus.Rejected -> "The backend rejected the refreshed token. Local access remains available."
                 is BackendStatus.Verified -> "CareerSync account verified."
             }
-            StatusMessage(message, backend == BackendStatus.Rejected)
+            if (backend is BackendStatus.Verified) StatusBadge(message)
+            else StatusMessage(message, backend == BackendStatus.Rejected)
             if (backend == BackendStatus.Unavailable || backend == BackendStatus.Rejected || backend == BackendStatus.Idle) {
-                TextButton(onClick = retry) { Text("Retry verification") }
+                TextButton(onClick = retry) {
+                    LineIcon(Glyph.Refresh, 18.dp)
+                    Text("Retry verification", modifier = Modifier.padding(start = 8.dp))
+                }
             }
         }
         OutlinedButton(onClick = signOut) { Text("Sign out") }

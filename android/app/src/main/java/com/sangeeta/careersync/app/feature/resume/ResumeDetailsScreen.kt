@@ -44,6 +44,10 @@ import androidx.compose.ui.unit.dp
 import com.sangeeta.careersync.app.data.resume.PREVIEW_CACHE_BYTES
 import com.sangeeta.careersync.app.data.resume.PdfPreviewSession
 import com.sangeeta.careersync.app.data.resume.ResumeVersionRow
+import com.sangeeta.careersync.app.ui.components.Glyph
+import com.sangeeta.careersync.app.ui.components.IconAction
+import com.sangeeta.careersync.app.ui.components.StatusBadge
+import com.sangeeta.careersync.app.ui.components.LineIcon
 import com.sangeeta.careersync.app.ui.components.Panel
 import com.sangeeta.careersync.app.ui.components.PrimaryAction
 import com.sangeeta.careersync.app.ui.components.ScreenColumn
@@ -78,7 +82,7 @@ internal fun ResumeDetailsScreen(
         if (editing) editing = false else model.cancelVersion(visit)
     }
     ScreenColumn {
-        TextButton(onClick = back) { Text("Back to resumes") }
+        IconAction(Glyph.Back, "Back to resumes", onClick = back)
         if (state.loadFailed || latest == null) {
             ScreenTitle("Resume details")
             StatusMessage(when {
@@ -125,7 +129,7 @@ internal fun ResumeDetailsScreen(
             Text(Formatter.formatFileSize(context, latest.version.sizeBytes))
             PrimaryAction("Preview resume", !state.busy) { model.preview(visit, latest.version.versionId) }
             PrimaryAction("Add new version", !state.busy, add)
-            TextButton(onClick = { editing = true }, enabled = !state.busy) { Text("Edit resume details") }
+            IconAction(Glyph.Edit, "Edit resume details", !state.busy) { editing = true }
             Text("Version history", style = MaterialTheme.typography.titleLarge)
             rows.forEachIndexed { index, row ->
                 VersionPanel(row, index == 0, dates, !state.busy,
@@ -153,16 +157,15 @@ private fun VersionPanel(
     val context = LocalContext.current
     val version = row.version
     Panel {
-        Text("Version ${version.number}" + if (latest) " · Latest" else "",
-            style = MaterialTheme.typography.titleMedium)
-        Text(version.originalFilename)
-        Text("${dates.format(Date(version.createdAt))} · ${Formatter.formatFileSize(context, version.sizeBytes)}")
+        StatusBadge("Version ${version.number}" + if (latest) " · Latest" else "", latest)
+        Text(version.originalFilename, style = MaterialTheme.typography.titleMedium)
+        StatusMessage("${dates.format(Date(version.createdAt))} · ${Formatter.formatFileSize(context, version.sizeBytes)}")
         version.notes?.let { Text(it) }
         cloud()
-        Row(Modifier.horizontalScroll(rememberScrollState())) {
-            TextButton(onClick = preview, enabled = enabled) { Text("Preview") }
-            TextButton(onClick = share, enabled = enabled) { Text("Share") }
-            TextButton(onClick = download, enabled = enabled) { Text("Download") }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            IconAction(Glyph.Preview, "Preview version ${version.number}", enabled, preview)
+            IconAction(Glyph.Share, "Share version ${version.number}", enabled, share)
+            IconAction(Glyph.Download, "Download version ${version.number}", enabled, download)
         }
     }
 }
@@ -189,7 +192,6 @@ internal fun PdfPreviewScreen(
     }
     BackHandler(onBack = back)
     Column(Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
-        TextButton(onClick = back) { Text("Back to resume details") }
         if (failure) {
             StatusMessage("This PDF preview could not be rendered. Return to details to try again.", error = true)
         } else if (count == 0) {
@@ -198,10 +200,18 @@ internal fun PdfPreviewScreen(
         val finalPageVisible = !list.canScrollForward &&
             list.layoutInfo.visibleItemsInfo.lastOrNull()?.index == count - 1
         val currentPage = if (finalPageVisible) count else list.firstVisibleItemIndex + 1
-        Text(if (count > 0) "Page $currentPage of $count" else "PDF preview")
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            TextButton(enabled = zoom > 1, onClick = { zoom-- }) { Text("Zoom out") }
-            TextButton(enabled = zoom < 3, onClick = { zoom++ }) { Text("Zoom in") }
+            IconAction(Glyph.Back, "Back to resume details", onClick = back)
+            Text(if (count > 0) "Page $currentPage of $count" else "PDF preview",
+                modifier = Modifier.weight(1f), style = MaterialTheme.typography.labelLarge)
+            TextButton(modifier = Modifier.weight(1f), enabled = zoom > 1, onClick = { zoom-- }, contentPadding = androidx.compose.foundation.layout.PaddingValues(4.dp)) {
+                LineIcon(Glyph.Minus, 18.dp)
+                Text("Zoom out", style = MaterialTheme.typography.labelMedium)
+            }
+            TextButton(modifier = Modifier.weight(1f), enabled = zoom < 3, onClick = { zoom++ }, contentPadding = androidx.compose.foundation.layout.PaddingValues(4.dp)) {
+                LineIcon(Glyph.Plus, 18.dp)
+                Text("Zoom in", style = MaterialTheme.typography.labelMedium)
+            }
         }
         BoxWithConstraints(Modifier.fillMaxSize()) {
             val pageWidth = maxWidth * (1f + (zoom - 1) * 0.5f)
