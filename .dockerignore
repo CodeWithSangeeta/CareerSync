@@ -5,6 +5,8 @@
 !backend/gradle/wrapper/gradle-wrapper.jar
 !backend/gradle/wrapper/gradle-wrapper.properties
 !backend/gradlew
+!backend/docker/
+!backend/docker/supabase-root.crt
 !backend/build.gradle.kts
 !backend/settings.gradle.kts
 !backend/src/

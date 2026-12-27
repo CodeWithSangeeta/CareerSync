@@ -36,7 +36,7 @@ The login owns this schema for Flyway and runtime writes. It needs no database-w
 
 | Setting | Source |
 | --- | --- |
-| CAREERSYNC_DATABASE_URL | `jdbc:postgresql://HOST:5432/postgres?sslmode=verify-full&sslfactory=org.postgresql.ssl.DefaultJavaSSLFactory` using the exact Session pooler hostname and database from Connect |
+| CAREERSYNC_DATABASE_URL | `jdbc:postgresql://HOST:5432/postgres?sslmode=verify-full&sslrootcert=/app/supabase-root.crt` using the exact Session pooler hostname and database from Connect |
 | CAREERSYNC_DB_USER | `careersync_app.PROJECT_REF` with the project reference from Connect |
 | CAREERSYNC_DB_PASSWORD | Dedicated role password, stored as a Render secret |
 | CAREERSYNC_FIREBASE_PROJECT_ID | Firebase Console → Project settings → Project ID |
@@ -52,7 +52,11 @@ The login owns this schema for Flyway and runtime writes. It needs no database-w
 5. Keep the bucket private. Leave PORT to Render and the production profile to Docker. Review Free and zero payment details before selecting Deploy Web Service. If the exact hostname differs, correct the origin and redeploy before publishing. Check the build for Maven downloads and the runtime for Flyway V4, Hikari, Hibernate validation and Tomcat. Never paste unredacted logs into evidence.
 6. The image runs Java 17 as a non-root user with headless AWT, fonts, a 256 MB heap, Serial GC, 16 Tomcat threads and a three-connection pool. The remaining memory must cover native allocations, threads and class metadata. PDFBox renders one thumbnail at a time with a 1000-pixel longest edge and a bounded cache. Test a small synthetic PDF first. Watch memory during upload and rendering. A large or complex PDF can still exceed the tier. Application access logging is disabled. Check provider request logs for sensitive paths before using any personal document. Use synthetic data for the demo.
 
-The JDBC driver uses Java's trust store and verifies the certificate chain and hostname. Keep credentials out of the URL. If verification fails, stop and check the hostname and certificate chain against Supabase's documented certificate guidance before changing the trust configuration. Keep verify-full. [JDBC TLS](https://jdbc.postgresql.org/documentation/ssl/) · [Supabase TLS](https://supabase.com/docs/guides/database/ssl-enforcement)
+The image includes only the public Supabase Root 2021 CA at /app/supabase-root.crt. pgJDBC's default LibPQFactory reads this file for PostgreSQL. Keep verify-full for chain and hostname checks. Remove the old sslfactory parameter entirely. Java's default trust store remains in use for Firebase and storage. No additional Render secret file or Supabase setting is needed. [JDBC TLS](https://jdbc.postgresql.org/documentation/ssl/) · [Supabase TLS](https://supabase.com/docs/guides/platform/ssl-enforcement)
+
+For certificate rotation, download the CA from Supabase Database settings and compare the SHA-256 fingerprint with `openssl x509 -in backend/docker/supabase-root.crt -noout -fingerprint -sha256`. The current fingerprint is `80:70:25:AD:50:D4:ED:21:9D:2C:9C:7D:29:9C:00:4F:82:4E:B0:0C:F7:F6:5A:FE:F6:07:D0:7B:72:E6:CA:FA`. Verify any replacement with the provider before rebuilding. Never install a certificate solely because the remote server presented it.
+
+For the first deployment retry, push the reviewed fix manually, then use Render → Environment → CAREERSYNC_DATABASE_URL → Save, rebuild and deploy. Confirm the new revision is selected. If a push already started a build with the old URL, redeploy the latest commit after saving. Keep the existing database role, password, Firebase and S3 settings.
 
 After deployment, check `SELECT version, success FROM careersync.flyway_schema_history ORDER BY installed_rank;` for successful V1–V4. Verify the Data API rejects a request selecting the careersync schema with a publishable key. Check that the existing bucket remains private and the synthetic upload works. Live Render connectivity and certificate trust require the deployed service.
 

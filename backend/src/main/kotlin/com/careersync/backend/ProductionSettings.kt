@@ -22,8 +22,8 @@ internal class ProductionSettings(env: Environment) {
             "Use the public HTTPS origin without a trailing slash"
         }
         val jdbc = required("CAREERSYNC_DATABASE_URL")
-        require(jdbc.matches(Regex("""jdbc:postgresql://[a-zA-Z0-9.-]+(:[0-9]+)?/[a-zA-Z0-9_-]+\?sslmode=verify-full&sslfactory=org.postgresql.ssl.DefaultJavaSSLFactory"""))) {
-            "Use a credential-free PostgreSQL URL with verified TLS"
+        require(jdbc.matches(Regex("""jdbc:postgresql://[a-zA-Z0-9.-]+(:[0-9]+)?/[a-zA-Z0-9_-]+\?sslmode=verify-full&sslrootcert=/app/supabase-root\.crt"""))) {
+            "Use a credential-free PostgreSQL URL with verify-full and the bundled Supabase CA"
         }
         required("CAREERSYNC_DB_USER")
         required("CAREERSYNC_DB_PASSWORD")

@@ -6,7 +6,7 @@ import org.springframework.core.env.MapPropertySource
 import org.springframework.core.env.StandardEnvironment
 
 class ProductionSettingsTest {
-    private val jdbc = "jdbc:postgresql://db.example.test:5432/demo?sslmode=verify-full&sslfactory=org.postgresql.ssl.DefaultJavaSSLFactory"
+    private val jdbc = "jdbc:postgresql://db.example.test:5432/demo?sslmode=verify-full&sslrootcert=/app/supabase-root.crt"
 
     private fun settings(origin: String = "https://demo.example.test", url: String = jdbc) =
         StandardEnvironment().apply {
@@ -34,8 +34,14 @@ class ProductionSettingsTest {
                 ProductionSettings(settings(origin))
             }
         }
-        assertThrows(IllegalArgumentException::class.java) {
-            ProductionSettings(settings(url = jdbc.replace("verify-full", "require")))
+        for (invalid in listOf(
+            jdbc.replace("verify-full", "require"),
+            jdbc.substringBefore("&"),
+            jdbc + "&sslfactory=org.postgresql.ssl.NonValidatingFactory",
+        )) {
+            assertThrows(IllegalArgumentException::class.java) {
+                ProductionSettings(settings(url = invalid))
+            }
         }
     }
 }

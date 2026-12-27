@@ -22,6 +22,16 @@ Root Dockerfile and allowlisted .dockerignore package the backend and recruiter 
 
 The owner requested “reuse our existing Supabase project for both PostgreSQL and private PDF storage”. This supersedes the original database recommendation. Reviewed the four migration scripts, production JDBC validation, Supabase session pooler and schema documentation, Render outbound networking and pgJDBC TLS guidance. The revised guide uses a dedicated schema owner and IPv4 session pooling with verified TLS. No code, storage policy or external configuration changes were needed. The existing PostgreSQL tests are local evidence only. Live access, schema grants and Data API denial remain pending.
 
+## First Render startup failure and TLS fix
+
+Owner request excerpt — “Preserve SSL encryption, certificate verification and hostname verification.” The owner supplied Frankfurt Render logs for 3b6dd5b. The Docker build completed. Flyway's first Hikari connection failed in pgJDBC 42.7.13 with PKIX path building failure before database authentication. The previous trust assumption was incorrect.
+
+OpenSSL `s_client -starttls postgres -connect HOST:5432 -servername HOST -verify_hostname HOST` returned code 19 for the pooler's Supabase Root 2021 CA chain. Downloaded the public [Supabase CA](https://supabase-downloads.s3-ap-southeast-1.amazonaws.com/prod/ssl/prod-ca-2021.crt) and repeated with `-CAfile backend/docker/supabase-root.crt -verify_return_error`. Result 0, verified. The guide records the fingerprint.
+
+A temporary Java 17 probe using the packaged pgJDBC driver sent only a PostgreSQL SSLRequest. Splitting the packet into two writes initially produced an invalid startup reply. Sending the complete eight bytes together reproduced PKIX with DefaultJavaSSLFactory. LibPQFactory with the CA verified TLS 1.3 and the real hostname, and rejected a deliberately incorrect hostname. No login or SQL was sent.
+
+Bundled the public CA in the runtime image and restricted the production URL to verify-full with its fixed path. From backend, `./gradlew.bat --offline bootJar test --tests "*ProductionSettingsTest"` passed both tests. Docker Desktop's Linux engine pipe was unavailable for this revision. No deployment or Git publication performed.
+
 ## Pending
 
 Full source image build, live cloud JDBC and Flyway, secret file permissions, memory under real traffic, signed Android installation, public HTTPS and the owner smoke checklist remain pending. No deployment, external resource creation, staging, commit or push. No screenshots or personal documents added. Exact model, reasoning effort and selection reasons unavailable.

@@ -8,6 +8,7 @@ FROM eclipse-temurin:17-jre-jammy
 RUN apt-get update && apt-get install -y --no-install-recommends fontconfig fonts-dejavu-core \
     && rm -rf /var/lib/apt/lists/*
 WORKDIR /app
+COPY backend/docker/supabase-root.crt /app/supabase-root.crt
 COPY --from=build /src/backend/build/libs/careersync-backend.jar app.jar
 ENV SPRING_PROFILES_ACTIVE=production
 USER 10001:10001
