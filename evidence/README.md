@@ -19,7 +19,8 @@ Days 1–4 were audited on 2026-12-10. Day 5 was finalized on 2026-12-16 (Asia/C
 | [10 · Selective publication updates](day-10/README.md) | Owner confirmed selective updates, stable URLs, rollback and persistence. Initial checklist recorded 45/53. Day 13 added a concurrent-update regression test. | Working tree |
 | [11 · Recruiter page](day-11/README.md) | Owner confirmed local anonymous access, latest and original PDFs and revocation. Desktop walkthrough remains unverified. | Working tree |
 | [13 · HTTPS readiness](day-13/README.md) | Owner deployed the TLS fix. Public health 200 and unauthenticated 401 independently verified. Signed Android demo and 20 JVM tests passed. The owner passed all 11 manual production checks after correcting the public origin and redeploying. | eaf8f09 and working tree |
-| [14 · Android visual refinement](day-14/README.md) | Final compact controls passed 20 JVM and 16 instrumentation tests in a single device run. Release lint had zero errors. Installed HTTPS APK hash matched. Manual production checks pending. | Working tree |
+| [14 · Android visual refinement](day-14/README.md) | Final compact controls passed 20 JVM and 16 instrumentation tests in a single device run. Release lint had zero errors. Installed HTTPS APK hash matched. Manual production checks pending. | 519d155 |
+| [15 · Submission preparation](day-15/README.md) | Recovered session records for the separate evidence PDF, reviewed repository history and documented dedicated demo signing. Public APK release pending approval. | Working tree |
 
 [Planning and implementation prompt excerpts](prompts.md) preserve selected verbatim messages. The daily pages distinguish Codex-observed results from owner reports and pending checks.
 
@@ -30,7 +31,7 @@ The organizer's public page describes building a real working project with Codex
 | Public challenge emphasis | Supporting evidence | Remaining gap |
 | --- | --- | --- |
 | Build a real project | [Product requirements](../docs/product-requirements.md), [architecture](../docs/architecture.md), and [Day 4 workspace](day-04/README.md) | Demonstrate the supported flow with a shareable build or recording. Publishing is later work. |
-| Use Codex through the development process | [Prompt excerpts](prompts.md) and the daily implementation, debugging, and test records | Full session record, exact historical model and effort, and selection rationale are unavailable. |
+| Use Codex through the development process | [Prompt excerpts](prompts.md) and the daily implementation, debugging, and test records | Day 15 recovered one project session with 50 turn contexts recording gpt-6.2-sol and low effort. Selection rationale remains unavailable. |
 | Exercise developer judgment and review | Daily owner approvals, platform and identity decisions, manual SDK and Firebase work, package rename, Day 4 and Day 5 manual device results, and commits | Archive redacted manual verification artifacts where available. |
 | Show a working build and repository | Commit links, build commands, recorded HTTP checks, test results, and [local Day 4 artifact hashes](day-04/README.md#available-artifacts) | Local outputs are ignored. No submission-ready demo or redacted screenshot set is archived. |
 

@@ -10,3 +10,5 @@
 - **Days 8–9 completed** explicit publishing, private storage, general and application-specific links, and anonymous browser viewing. The owner confirmed the manual device checklist passed. [Publishing and device checks](cloud-publishing.md)
 - **Days 10–11 completed** selective updates, rollback, publication history and a responsive recruiter browser page. Retention controls remain future work.
 - **Day 13 completed** public HTTPS deployment and all 11 owner-run production tests on the signed demo APK. [Deployment guide](deployment.md) · [Evidence](../evidence/day-13/README.md)
+- **Day 14 completed** Android presentation refinement and automated regression checks. Final manual production verification remains open. [Evidence](../evidence/day-14/README.md)
+- **Day 15** submission evidence and repository preparation. Dedicated demo signing, testing and publication await owner action. [Release plan](demo-release.md)

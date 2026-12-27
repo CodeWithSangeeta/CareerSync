@@ -31,6 +31,10 @@ credentials*.json
 *.key
 
 # Private documents and app data
+submission/
+*.apk
+*.aab
+*.idsig
 private/
 resumes/
 uploads/
