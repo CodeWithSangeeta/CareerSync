@@ -12,6 +12,8 @@ internal fun permitsBackendUrl(uri: URI, debug: Boolean, apiLevel: Int): Boolean
     uri.host != null && uri.userInfo == null && uri.query == null && uri.fragment == null &&
         (uri.scheme == "https" || (debug && apiLevel >= 24 && uri.scheme == "http" && uri.host == "localhost"))
 
+internal fun accountReadTimeout(endpoint: URI) = if (endpoint.scheme == "https") 90_000 else 8_000
+
 internal class AccountApi(private val endpoint: URI) {
     suspend fun currentAccount(token: String): ApiResult = withContext(Dispatchers.IO) {
         when (val result = request("GET", token)) {
@@ -26,7 +28,7 @@ internal class AccountApi(private val endpoint: URI) {
             connection.requestMethod = method
             connection.instanceFollowRedirects = false
             connection.connectTimeout = 8_000
-            connection.readTimeout = 8_000
+            connection.readTimeout = accountReadTimeout(endpoint)
             connection.setRequestProperty("Authorization", "Bearer $token")
             connection.setRequestProperty("Accept", "application/json")
             return when (connection.responseCode) {

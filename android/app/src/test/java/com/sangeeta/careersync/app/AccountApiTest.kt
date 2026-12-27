@@ -1,6 +1,7 @@
 package com.sangeeta.careersync.app
 
 import com.sangeeta.careersync.app.auth.ApiResult
+import com.sangeeta.careersync.app.auth.accountReadTimeout
 import com.sangeeta.careersync.app.auth.permitsBackendUrl
 import com.sangeeta.careersync.app.auth.verifyAccount
 import java.io.IOException
@@ -13,6 +14,12 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class AccountApiTest {
+    @Test
+    fun httpsAllowsColdStartWhileLocalVerificationFailsFast() {
+        assertEquals(90_000, accountReadTimeout(URI("https://example.test/api/me")))
+        assertEquals(8_000, accountReadTimeout(URI("http://localhost:8080/api/me")))
+    }
+
     @Test
     fun insecureBackendIsLimitedToDebugLocalhostOnApi24OrLater() {
         val localhost = URI("http://localhost:8080/api/me")

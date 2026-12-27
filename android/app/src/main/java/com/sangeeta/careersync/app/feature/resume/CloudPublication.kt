@@ -267,7 +267,7 @@ private suspend fun linkExchange(path: String, token: String, file: File?, post:
             connection.requestMethod = if (post) "POST" else "GET"
             connection.instanceFollowRedirects = false
             connection.connectTimeout = 8000
-            connection.readTimeout = 65000
+            connection.readTimeout = 90_000
             connection.setRequestProperty("Authorization", "Bearer $token")
             if (publicNote != null) connection.setRequestProperty("X-Publication-Note", publicNote)
             if (file != null) {
@@ -310,7 +310,7 @@ private class PublicationApi(private val applicationId: String?, private val res
                 connection.requestMethod = method
                 connection.instanceFollowRedirects = false
                 connection.connectTimeout = 8000
-                connection.readTimeout = 65000
+                connection.readTimeout = 90_000
                 connection.setRequestProperty("Authorization", "Bearer $token")
                 if (file != null) {
                     val size = file.length()
@@ -347,6 +347,10 @@ private class PublicationApi(private val applicationId: String?, private val res
                         val result = JSONObject(raw)
                         val link = if (result.isNull("url")) null else result.getString("url").also {
                             val uri = URI(it)
+                            if (!BuildConfig.DEBUG) {
+                                check(uri.host.equals(endpoint.host, ignoreCase = true) &&
+                                    (uri.port == -1 || uri.port == 443) && uri.path.startsWith("/p/"))
+                            }
                             check(uri.host != null && uri.userInfo == null && uri.query == null && uri.fragment == null &&
                                 (uri.scheme == "https" || (BuildConfig.DEBUG && uri.scheme == "http" &&
                                     uri.host in setOf("127.0.0.1", "localhost"))))

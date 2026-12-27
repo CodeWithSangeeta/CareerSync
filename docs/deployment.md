@@ -1,5 +1,7 @@
 # CareerSync HTTPS demo
 
+**Deployed and tested.** The owner confirmed all 11 production checks on the signed HTTPS demo APK. The initial publishing attempt failed because Render used `https://careersync.onrender.com` for CAREERSYNC_PUBLIC_BASE_URL. The owner changed it to `https://careersync-2c6w.onrender.com`, redeployed and completed the checks. Match this value to the actual service origin and the APK host. The release client checks the host of returned links. [Production results](../evidence/day-13/README.md)
+
 Use **Render Free Web Service + the existing Supabase project for PostgreSQL and private PDF storage + Firebase Authentication**. This is a demonstration setup. Stop if any dashboard requests a card, payment method, paid plan or upgrade. The owner controls deployment.
 
 ## Free limits and alternatives
@@ -61,6 +63,17 @@ For the first deployment retry, push the reviewed fix manually, then use Render 
 After deployment, check `SELECT version, success FROM careersync.flyway_schema_history ORDER BY installed_rank;` for successful V1–V4. Verify the Data API rejects a request selecting the careersync schema with a publishable key. Check that the existing bucket remains private and the synthetic upload works. Live Render connectivity and certificate trust require the deployed service.
 
 ## Android and smoke test
+
+The owner deployed eaf8f09 at https://careersync-2c6w.onrender.com. For an in-place demo over the same machine's debug installation, run from android/:
+
+```powershell
+.\gradlew.bat --offline :app:testDebugUnitTest :app:assembleRelease "-PcareersyncBackendUrl=https://careersync-2c6w.onrender.com/api/me" -PcareersyncDemoSigning=true
+& E:\AndroidSdk\Sdk\platform-tools\adb.exe install -r app\build\outputs\apk\release\app-release.apk
+```
+
+This opt-in uses the existing debug signing certificate with the non-debuggable, HTTPS-only release variant for local demonstration. Keep this APK private. If signing differs, stop and preserve the existing installation. No ADB reverse is needed. The normal debug build retains localhost. Use the standard signing procedure below for distribution.
+
+During a cold start, allow up to 90 seconds for HTTPS reads. The local workspace remains usable while checking the account. If verification fails, open /api/health in a browser, wait for UP, then choose Profile → Retry verification. After a publication timeout, refresh link status and history before retrying. Release accepts returned links only on the configured HTTPS host under /p/.
 
 From android/ after the host is healthy, substitute the real hostname.
 

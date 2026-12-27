@@ -6,7 +6,9 @@ CareerSync helps students and professionals keep track of the resume version sen
 
 - Android uses Kotlin, Jetpack Compose, Navigation Compose, ViewModels, Coroutines, Flow, Preferences DataStore, Hilt, and Room.
 - The API uses Kotlin, Spring Boot, Spring Data JPA, Flyway, and Gradle Kotlin DSL. Docker Compose runs PostgreSQL locally.
-- Android uses Firebase Authentication for Google Sign-In. S3-compatible document storage and the recruiter website are planned.
+- Android uses Firebase Authentication for Google Sign-In. Render serves the API and recruiter website over HTTPS. Supabase provides PostgreSQL and private S3-compatible PDF storage.
+
+The project owner passed all 11 production checks on the private signed demo APK. Render Free can take about a minute to wake after 15 minutes idle. [Deployment guide](docs/deployment.md) · [Day 13 results](evidence/day-13/README.md)
 
 ## Run locally
 

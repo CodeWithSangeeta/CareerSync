@@ -37,6 +37,11 @@ android {
         release {
             val url = providers.gradleProperty("careersyncBackendUrl").orElse("").get()
             require(url.none { it == '"' || it == '\\' || it.code < 32 }) { "Invalid careersyncBackendUrl" }
+            // Opt in only for a local demo upgrade over the existing debug installation.
+            if (providers.gradleProperty("careersyncDemoSigning").orNull == "true") {
+                require(url.startsWith("https://")) { "The demo requires an HTTPS backend" }
+                signingConfig = signingConfigs.getByName("debug")
+            }
             buildConfigField("String", "BACKEND_URL", "\"$url\"")
         }
     }

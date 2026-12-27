@@ -32,6 +32,32 @@ A temporary Java 17 probe using the packaged pgJDBC driver sent only a PostgreSQ
 
 Bundled the public CA in the runtime image and restricted the production URL to verify-full with its fixed path. From backend, `./gradlew.bat --offline bootJar test --tests "*ProductionSettingsTest"` passed both tests. Docker Desktop's Linux engine pipe was unavailable for this revision. No deployment or Git publication performed.
 
-## Pending
+## Render deployment and Android demo
 
-Full source image build, live cloud JDBC and Flyway, secret file permissions, memory under real traffic, signed Android installation, public HTTPS and the owner smoke checklist remain pending. No deployment, external resource creation, staging, commit or push. No screenshots or personal documents added. Exact model, reasoning effort and selection reasons unavailable.
+The owner reported successful deployment of eaf8f09 and public endpoint checks. For the request “Prepare an installable APK configured to use the production backend without requiring ADB reverse”, independently checked HTTPS with curl. GET /api/health returned 200 with {"status":"UP"} and unauthenticated GET /api/me returned 401. No authenticated requests or production writes were attempted.
+
+From android, `.\gradlew.bat --offline :app:testDebugUnitTest :app:assembleRelease "-PcareersyncBackendUrl=https://careersync-2c6w.onrender.com/api/me" -PcareersyncDemoSigning=true` succeeded. All 20 JVM tests passed with zero skipped. Release lint and packaging passed. Google Services processing ran. The demo uses the local debug certificate for upgrade compatibility with a non-debuggable release build. The debug endpoint remains localhost. HTTPS reads allow 90 seconds for cold starts. Profile retry remains explicit and writes are not automatically replayed. Release rejects returned links outside the configured HTTPS host and /p/ path.
+
+SDK apksigner verified app-release.apk and confirmed its signing digest matched the local debug APK. DEX inspection found the exact public /api/me URL and no local /api/me URL. AAPT reported version 3 and no debuggable flag. ADB listed no devices during the automated checks. The owner subsequently ran the manual checks below. See the [manual checks](../../docs/deployment.md#android-and-smoke-test).
+
+## Owner-confirmed production smoke tests
+
+The owner reported “all 11 manual production tests on the signed HTTPS demo APK” passed. These are manual results supplied by the owner, separate from the automated checks above.
+
+Initial publishing failed with Render's CAREERSYNC_PUBLIC_BASE_URL set to `https://careersync.onrender.com`. The owner corrected it to `https://careersync-2c6w.onrender.com` and redeployed. The configured origin now matches the host expected by the APK.
+
+1. Existing local data preservation — passed.
+2. Google Sign-In — passed.
+3. Backend account verification — passed.
+4. PDF publishing — passed.
+5. General permanent link generation — passed.
+6. Application-specific permanent link generation — passed.
+7. Anonymous public access on another device — passed.
+8. Recruiter PDF preview and download — passed.
+9. Selective update with unchanged permanent URL — passed.
+10. Version rollback — passed.
+11. Link revocation — passed.
+
+## Remaining limitations
+
+Render Free sleeps after 15 idle minutes and can take about a minute to wake. Actual cold-start timing and memory under load remain unmeasured. The demo APK uses the local debug signing key and is for private testing only. Distribution requires a dedicated signing key. No screenshots or personal documents added. Exact model, reasoning effort and selection reasons unavailable. No staging, commit or push during closeout.

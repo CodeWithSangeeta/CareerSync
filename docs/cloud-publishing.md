@@ -25,7 +25,7 @@ For a real storage check using a synthetic PDF:
 
 The test uploads a single random test key, compares the original bytes with the retrieved bytes, checks that the anonymous public object URL denies access, and attempts to delete that exact key in a `finally` block.
 
-The launcher supplies a loopback public base for machine-local checks only. Set `CAREERSYNC_PUBLIC_BASE_URL` to a reachable external HTTPS origin for recruiter testing on a separate device and for any deployment. The Spring service itself requires an explicit base setting. A deployed reverse proxy must pass `/p/` through and exclude capability paths from logs, analytics and shared caches. The project does not deploy a public host in this phase.
+The launcher supplies a loopback public base for machine-local checks only. Set `CAREERSYNC_PUBLIC_BASE_URL` to a reachable external HTTPS origin for recruiter testing on a separate device and for any deployment. The Spring service itself requires an explicit base setting. A deployed reverse proxy must pass `/p/` through and exclude capability paths from logs, analytics and shared caches. The public deployment followed on Day 13.
 
 ## Publication API
 
@@ -57,7 +57,7 @@ A durable reservation holds a unique storage key and content digest before any o
 
 ## Consolidated manual check
 
-The owner confirmed this checklist passed on a physical Android device after the updated APK was installed in place. External public HTTPS deployment remains pending. [Manual verification results](../evidence/day-09/README.md#owner-confirmed-device-results)
+The owner confirmed this checklist passed on a physical Android device after the updated APK was installed in place. Day 13 subsequently verified public HTTPS access. [Production results](../evidence/day-13/README.md) [Manual verification results](../evidence/day-09/README.md#owner-confirmed-device-results)
 
 For a general link, open **Resumes → resume → Version history → selected version → General permanent link**. For an application link, open **Applications → application → Originally submitted → Application permanent link**. In either panel, choose **Publish PDF and generate permanent link**, then confirm **Publish PDF**. An active link offers **Copy link**, **Share link**, and **Revoke link**. If verification is unavailable, check **Profile**. An application needs a confirmed submission with an accessible original PDF.
 
